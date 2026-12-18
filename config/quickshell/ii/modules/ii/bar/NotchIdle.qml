@@ -39,6 +39,7 @@ Item {
     property real bassAverage: 0
     property real lastBeat: 0
     property real beatGap: 520 // ms between beats, measured
+    property int beats: 0
     readonly property string vibeStyle: energy < 0.24 ? "chill" : energy > 0.46 ? "hype" : "groove"
     onLevelsChanged: {
         if (mood !== "vibe" || !levels.length) return;
@@ -49,6 +50,7 @@ Item {
             if (gap < 1100) beatGap = beatGap * 0.8 + gap * 0.2;
             lastBeat = now;
             nod.restart();
+            if (++beats % 4 === 0 && Math.random() < 0.35 && quirk === "") blink.restart(); // On the downbeat
         }
         bassAverage = bassAverage * 0.9 + bass * 0.1;
     }
@@ -293,7 +295,9 @@ Item {
         height: face.height
         anchors.centerIn: parent
         anchors.horizontalCenterOffset: shake
-        anchors.verticalCenterOffset: hop + bob
+        // No bouncing up and down (it hit the edges): the beat is a pulse instead. The heavy lash
+        // line makes the eyes look high, so they sit a touch lower
+        anchors.verticalCenterOffset: hop + (root.mood === "vibe" ? root.unit : 0)
         property real bob: 0 // Nods on each beat
         SequentialAnimation {
             id: nod
@@ -305,8 +309,8 @@ Item {
         SequentialAnimation on sway {
             running: root.awake && root.mood === "vibe"
             loops: Animation.Infinite
-            NumberAnimation { to: root.vibeStyle === "hype" ? 2.5 : 4; duration: root.beatGap; easing.type: Easing.InOutSine }
-            NumberAnimation { to: root.vibeStyle === "hype" ? -2.5 : -4; duration: root.beatGap * 2; easing.type: Easing.InOutSine }
+            NumberAnimation { to: root.vibeStyle === "hype" ? 3 : 5; duration: root.beatGap; easing.type: Easing.InOutSine }
+            NumberAnimation { to: root.vibeStyle === "hype" ? -3 : -5; duration: root.beatGap * 2; easing.type: Easing.InOutSine }
             NumberAnimation { to: 0; duration: root.beatGap; easing.type: Easing.InOutSine }
             onRunningChanged: if (!running) body.sway = 0
         }
@@ -355,7 +359,7 @@ Item {
             Item {
                 id: head
                 anchors.verticalCenter: parent.verticalCenter
-                scale: body.pop * (1 + 0.03 * breath.level + body.bob / root.unit * 0.012)
+                scale: body.pop * (1 + 0.03 * breath.level + body.bob / root.unit * 0.018) // Pulses on each beat
                 property real wobble: 0
                 rotation: wobble + body.sway
                 SequentialAnimation on wobble {

@@ -35,7 +35,7 @@ PanelWindow {
     readonly property real closedWidth: main === "buddy" ? 400 : main === "focus" ? 300 : main === "recording" ? 210 : main !== "music" ? 185 : musicWidth
     // Sized to the song: snug round a short title, full width once there are lyrics to sing,
     // and it stays that way for the whole song (only a new title or lyrics arriving change it)
-    readonly property real musicWidth: Lyrics.available ? Math.min(520, (barScreen?.width ?? 1920) / 4) : Math.max(270, Math.min(520, songTitle.implicitWidth + 166))
+    readonly property real musicWidth: Lyrics.available ? Math.min(520, (barScreen?.width ?? 1920) / 4) : Math.max(260, Math.min(520, songTitle.implicitWidth + 160))
     readonly property real maxWidth: 700
 
     property bool mediaPeek: false // By hovering; a click keeps it open
@@ -289,17 +289,6 @@ PanelWindow {
                 NumberAnimation { duration: root.open ? 60 : 220 }
             }
             Cover {}
-            NotchIdle { // Beside the cover, listening along: nods on the beat, matches the song's mood
-                visible: MprisController.isPlaying
-                Layout.preferredWidth: 58
-                Layout.fillHeight: true
-                unit: 0.52
-                showText: false
-                mood: "vibe"
-                levels: bars.levels
-                albumTint: AlbumColor.accent
-                awake: visible && !root.open && root.main === "music"
-            }
             Item { // The line being sung, filling as it is sung; between lines, the song
                 id: middle
                 readonly property bool singing: Lyrics.available && Lyrics.line !== ""
@@ -403,12 +392,23 @@ PanelWindow {
                 iconSize: 17
                 color: Appearance.colors.colSubtext
             }
-            MusicBars {
+            MusicBars { // Hidden: the eyes are the visualiser now, but its beat feeds them
                 id: bars
-                visible: MprisController.isPlaying
+                visible: false
                 Layout.preferredHeight: 14
                 color: AlbumColor.accent
                 playing: (root.player?.isPlaying ?? false) && !GlobalStates.screenLocked // Kept running while open: starting it again on every close stalls the animation // Covered while locked: the lock screen has its own
+            }
+            NotchIdle { // The visualiser: pulses and sways on the beat, matches the song's mood, album-coloured
+                visible: MprisController.isPlaying
+                Layout.preferredWidth: 66
+                Layout.fillHeight: true
+                unit: 0.58
+                showText: false
+                mood: "vibe"
+                levels: bars.levels
+                albumTint: AlbumColor.accent
+                awake: visible && !root.open && root.main === "music"
             }
         }
 
