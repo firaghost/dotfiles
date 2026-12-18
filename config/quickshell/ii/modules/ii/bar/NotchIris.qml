@@ -19,6 +19,7 @@ Item {
         rinnegan: ["#F1EBFF", "#9C88D6", "#2E2152"],
         sage: ["#FFD978", "#E27A10", "#211000"],
         byakugan: ["#FFFFFF", "#D3CDE6", "#8F88AB"],
+        spiral: ["#FFFFFF", "#E4DEF2", "#2A2142"], // Dizzy @_@
         normal: ["#8FD49A", "#2E8A58", "#050A07"] // Green, the rarest eye colour (about 2% of people)
     })
     readonly property var colors: palettes[kind] ?? palettes.sharingan
@@ -150,6 +151,29 @@ Item {
             radius: 3.25
             color: iris.colors[2]
             antialiasing: true
+        }
+    }
+
+    Shape { // Dizzy: a spiral, @_@
+        anchors.fill: parent
+        visible: iris.kind === "spiral"
+        preferredRendererType: Shape.CurveRenderer
+        ShapePath {
+            fillColor: "transparent"
+            strokeColor: iris.colors[2]
+            strokeWidth: 2.4
+            capStyle: ShapePath.RoundCap
+            joinStyle: ShapePath.RoundJoin
+            PathSvg {
+                path: {
+                    let d = "M 25 25";
+                    for (let a = 0.3; a <= 19; a += 0.3) {
+                        const r = 1 + a * 1.08;
+                        d += ` L ${(25 + r * Math.cos(a)).toFixed(2)} ${(25 + r * Math.sin(a)).toFixed(2)}`;
+                    }
+                    return d;
+                }
+            }
         }
     }
 
