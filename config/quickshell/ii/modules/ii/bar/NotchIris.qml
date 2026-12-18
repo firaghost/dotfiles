@@ -368,6 +368,7 @@ Item {
     }
 
     Item { // Clock: Kurumi's golden clock, its hands telling the real time
+        id: clockFace
         anchors.fill: parent
         visible: iris.kind === "clock"
         Repeater {
@@ -388,14 +389,22 @@ Item {
             }
         }
         Disc { r: 19.5; line: Qt.alpha(iris.colors[2], 0.6); lineWidth: 0.8 }
+        property date now: new Date()
+        Timer { // The hands move with the real time
+            interval: 30000
+            repeat: true
+            running: iris.kind === "clock" && iris.visible
+            triggeredOnStart: true
+            onTriggered: clockFace.now = new Date()
+        }
         Item { // Hour hand
             anchors.fill: parent
-            rotation: (new Date().getHours() % 12) * 30 + new Date().getMinutes() / 2
+            rotation: (clockFace.now.getHours() % 12) * 30 + clockFace.now.getMinutes() / 2
             Rectangle { x: 23.6; y: 13; width: 2.8; height: 13; radius: 1.4; color: iris.colors[2]; antialiasing: true }
         }
         Item { // Minute hand
             anchors.fill: parent
-            rotation: new Date().getMinutes() * 6
+            rotation: clockFace.now.getMinutes() * 6
             Rectangle { x: 24.1; y: 7.5; width: 1.8; height: 18.5; radius: 0.9; color: iris.colors[2]; antialiasing: true }
         }
         Disc { r: 3; fill: iris.colors[2] }
@@ -462,13 +471,6 @@ Item {
         visible: iris.kind === "flame"
         Item {
             anchors.fill: parent
-            RotationAnimation on rotation {
-                running: iris.kind === "flame" && iris.visible
-                loops: Animation.Infinite
-                from: 0
-                to: 360
-                duration: 6000
-            }
             Repeater {
                 model: 7
                 Shape {

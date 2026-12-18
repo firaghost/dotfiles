@@ -98,30 +98,34 @@ Item {
     property string feeling: "enjoy" // chill, enjoy, fun, hype, sad, cry, love, angry, dreamy
     property string feelKind: "" // The iris it wears for the feeling ("" = the album's colour)
     property real feelSince: 0
+    // Variety comes with the music, not dice: it changes every 32 beats (a phrase, about 15 s)
+    readonly property int phrase: Math.floor(beats / 32)
     function wanted(): string {
         const words = lineFeel || songFeel, calmSong = vibeStyle === "chill", loud = vibeStyle === "hype";
         switch (words) {
-        case "sad": return lineFeel === "sad" || (calmSong && Math.random() < 0.35) ? "cry" : "sad";
+        case "sad": return lineFeel === "sad" || (calmSong && phrase % 3 === 2) ? "cry" : "sad";
         case "love": return "love";
         case "joy": return loud ? "fun" : "enjoy";
         case "hype": return "hype";
         case "angry": return "angry";
-        case "chill": return Math.random() < 0.3 ? "dreamy" : "chill";
+        case "chill": return phrase % 3 === 2 ? "dreamy" : "chill";
         }
-        return calmSong ? (Math.random() < 0.25 ? "dreamy" : "chill") : loud ? (Math.random() < 0.5 ? "hype" : "fun") : "enjoy";
+        return calmSong ? (phrase % 4 === 3 ? "dreamy" : "chill") : loud ? (phrase % 2 ? "fun" : "hype") : "enjoy";
     }
     Timer { // Feelings change slowly: each one holds a while, a lyric moment a little less
         interval: 1500
         repeat: true
         running: root.awake && root.mood === "vibe"
+        triggeredOnStart: true
+        onRunningChanged: if (!running) root.feelSince = 0 // Coming back, it feels the song again at once
         onTriggered: {
             const want = root.wanted();
-            const hold = ["cry", "chill", "dreamy"].includes(root.feeling) ? 6000 : 3500;
+            const hold = ["cry", "chill", "dreamy"].includes(root.feeling) ? 8000 : 5000;
             if (want === root.feeling || Date.now() - root.feelSince < hold) return;
             root.feeling = want;
             root.feelSince = Date.now();
             const kinds = ({ fun: ["sunflower", "star", "crystal"], hype: ["flame", "flame", "sharingan"], love: ["heart"], angry: ["upperMoon", "sharingan", "geass", "mangekyo"], dreamy: ["galaxy", "crystal", "clock"] })[want];
-            root.feelKind = kinds ? kinds[Math.floor(Math.random() * kinds.length)] : "";
+            root.feelKind = kinds ? kinds[root.phrase % kinds.length] : "";
         }
     }
 
@@ -246,7 +250,7 @@ Item {
         // Password: eyes shut... mostly. Now and then it peeks at what you type, and snaps shut again
         shy: quirk === "peek" ? [0.62, -4, 1, 1] : [1, 0, 1, 1],
         // vibe: [upper lid, slant, iris, size, lower lid raised (smiling eyes), wet (tears)]
-        vibe: quirk === "drop" ? [0, -10, 1.15, 1.12] : quirk === "feel" ? [1, -4, 1, 1, feeling === "sad" || feeling === "cry" ? 0.1 : 0.62, feeling === "cry" ? 1 : 0] : ({
+        vibe: quirk === "drop" ? [0, -10, 1.15, 1.12] : quirk === "feel" ? [1, -4, 1, 1, feeling === "sad" ? 0.1 : 0.62, 0] : ({
             chill: [0.45, -3, 1, 1, 0.2, 0], // Heavy, peaceful lids
             enjoy: [0.16, -3, 1.04, 1.02, 0.66, 0], // Smiling eyes: the lower lids rise
             fun: [0.03, -5, 1.1, 1.05, 0.32, 0], // Bright, sparkling
@@ -478,6 +482,10 @@ Item {
                             // The lid edge: the upper curve when open, the lower one when shut, in between as it closes
                             readonly property var upper: [[6, 40], [18, 12], [66, 2], [96, 22]]
                             readonly property var shut: [[6, 40], [40, 60 - 60 * lower], [86, 48 - 55 * lower], [96, 22]] // Closed over a raised lower lid: a happy arc
+                            function lowY(k: real, i: int): real { // The lower lid's control points, meeting the shut lid when closed
+                                const open = i === 0 ? 61 - 26 * lower : 49 - 20 * lower, closed = shut[i + 1][1] + 1;
+                                return open + (closed - open) * k * k;
+                            }
                             function edge(k: real): var {
                                 const e = k * k * (3 - 2 * k); // Eased, so the lid speeds up then lands
                                 return upper.map((p, i) => [p[0] + (shut[i][0] - p[0]) * e, p[1] + (shut[i][1] - p[1]) * e]);
@@ -600,12 +608,12 @@ Item {
                                         Rectangle { x: 33; y: 16; width: 15; height: 10; radius: 5; rotation: -18; color: "#F6FFFFFF"; antialiasing: true } // The big shine
                                         Rectangle { x: 50; y: 20; width: 4; height: 4; radius: 2; color: "#E6FFFFFF"; antialiasing: true }
                                         NotchStar { x: 45; y: 22; width: 50; height: 50; scale: 0.36; points: 4; outer: 18; inner: 3; fill: "#DDFFFFFF" } // A sparkle low in the iris
-                                        NotchStar { // Happy eyes sparkle: a big twinkling star in the shine
-                                            x: 14; y: -6; width: 50; height: 50
-                                            points: 4; outer: 18; inner: 2.6; fill: "#F2FFFFFF"
+                                        Item { // Happy eyes sparkle: a big twinkling star in the shine
+                                            x: 16; y: -4; width: 50; height: 50
                                             opacity: eye.sparkly ? 1 : 0
                                             visible: opacity > 0.01
                                             Behavior on opacity { NumberAnimation { duration: 400 } }
+                                            NotchStar { points: 4; outer: 18; inner: 2.6; fill: "#F2FFFFFF" }
                                             SequentialAnimation on scale {
                                                 running: eye.sparkly && root.awake
                                                 loops: Animation.Infinite
@@ -638,14 +646,15 @@ Item {
                                         ShapePath {
                                             fillColor: root.backdrop
                                             strokeColor: "transparent"
-                                            PathSvg { path: `M 4 41 C 40 ${61 - 26 * eye.lower} 86 ${49 - 20 * eye.lower} 98 21 L 122 21 L 122 76 L -12 76 L -12 41 Z` }
+                                            // Up to the closed lid's line as the eye shuts, so a happy close leaves no gap
+                                            PathSvg { path: `M 4 41 C 40 ${eye.lowY(art.k, 0)} 86 ${eye.lowY(art.k, 1)} 98 21 L 122 21 L 122 76 L -12 76 L -12 41 Z` }
                                         }
                                         ShapePath { // Its edge
                                             fillColor: "transparent"
                                             strokeColor: Qt.alpha(eye.ink, Math.min(0.6, eye.lower * 2))
                                             strokeWidth: 2.4
                                             capStyle: ShapePath.RoundCap
-                                            PathSvg { path: `M 14 46 C 40 ${60 - 26 * eye.lower} 80 ${49 - 20 * eye.lower} 90 31` }
+                                            PathSvg { path: `M 14 46 C 40 ${eye.lowY(art.k, 0) - 1} 80 ${eye.lowY(art.k, 1)} 90 31` }
                                         }
                                     }
                                     Shape { // Tears welling along the lower lid
@@ -787,7 +796,7 @@ Item {
                                             onRunningChanged: if (!running) tear.opacity = 0
                                             PauseAnimation { duration: 500 + tear.index * 900 + eye.index * 350 }
                                             ParallelAnimation {
-                                                NumberAnimation { target: tear; property: "y"; from: 46; to: 78; duration: 1400; easing.type: Easing.InQuad }
+                                                NumberAnimation { target: tear; property: "y"; from: 46; to: 64; duration: 1400; easing.type: Easing.InQuad }
                                                 NumberAnimation { target: tear; property: "height"; from: 9; to: 16; duration: 1400 }
                                                 SequentialAnimation {
                                                     NumberAnimation { target: tear; property: "opacity"; from: 0; to: 1; duration: 350 }
