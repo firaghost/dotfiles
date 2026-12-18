@@ -6,40 +6,33 @@ import QtQuick
 import QtQuick.Effects
 import QtQuick.Shapes
 
-// The buddy's face: anime eyes after Naruto's (Sharingan, Rinnegan, Sage...). Idle it breathes, blinks, looks round;
-// otherwise it shows what Claude Code is doing. Wiggle the pointer over it to pet it.
+// The buddy's face: anime eyes after Naruto's (Sharingan, Rinnegan, Sage...), drawn the way anime eyes
+// are drawn (heavy lash line with a flick, iris tucked under the lid, highlights). Each mood is a real
+// expression: happy ^ ^ with blush, angry slanted lids, focused squint, wide-eyed when it needs you,
+// > < while you type a password. It follows the pointer, and wiggling the pointer over it pets it.
 Item {
     id: root
-    property real unit: 1 // Size of the face; drawn at that size, never scaled, so it stays sharp
+    property real unit: 1 // Size of the face
     readonly property bool big: unit > 1.5
     property bool awake: true // Shown at all
     property bool curious: false // The pointer is near
-    property bool showText: true // Off for the big face in the buddy page
+    property bool showText: true // Off where the face stands alone
     property real look: 0 // -1, 0 or 1
-    property bool talking: false
     property string mood: Buddy.mood // The lock screen sets its own
     readonly property bool idle: mood === "idle"
     readonly property int hour: DateTime.clock.hours
-    readonly property bool sleepy: idle && (hour >= 23 || hour < 6) && !curious
+    readonly property bool sleepy: idle && (hour >= 23 || hour < 6) && !curious && !petting.hovered
     readonly property bool labelled: showText && !idle && mood !== "love" && Buddy.text !== ""
     property color accent: Buddy.accent
-    property color backdrop: Appearance.colors.colNotch // What it sits on: the lids are drawn in it
-    // Where the eyes point, -1 to 1: at the pointer when it is near, else wherever the mood says
-    readonly property real aimX: big && petting.hovered ? Math.max(-1, Math.min(1, (petting.point.position.x - width / 2) / (width / 2))) : mood === "think" ? 0.6 : mood === "work" ? scan : look
-    readonly property real aimY: big && petting.hovered ? Math.max(-1, Math.min(1, (petting.point.position.y - height / 2) / (height / 2))) : mood === "think" ? -0.8 : sleepy ? 0.4 : 0
+    property color backdrop: Appearance.colors.colNotch // What it sits on: lids and outline are drawn in it
+    property string quirk: "" // A passing idle expression: wink, squint, wide
+    // Where the eyes point, -1 to 1: at the pointer when it is over the face, else wherever the mood says
+    readonly property bool watching: petting.hovered
+    readonly property real aimX: watching ? Math.max(-1, Math.min(1, (petting.point.position.x - width / 2) / (width / 3))) : mood === "think" ? 0.55 : mood === "work" ? scan * 0.8 : quirk === "squint" ? look || 1 : look
+    readonly property real aimY: watching ? Math.max(-1, Math.min(1, (petting.point.position.y - height / 2) / height)) : mood === "think" ? -0.35 : sleepy ? 0.3 : 0
     property real scan: 0
     clip: !big
 
-    Timer {
-        interval: 2600
-        repeat: true
-        running: root.awake
-        onTriggered: {
-            interval = 1800 + Math.random() * 3500;
-            if (Math.random() < 0.45) root.look = Math.round(Math.random() * 2 - 1);
-            if (!root.sleepy) blink.restart();
-        }
-    }
     // Which eye it wears: each mood has its own, and idle it changes now and then
     readonly property var idleKinds: ["sharingan", "rinnegan", "mangekyo", "sage", "byakugan", "rinneSharingan"]
     property string idleKind: "sharingan"
@@ -52,7 +45,38 @@ Item {
         love: "sage",
         error: "rinneSharingan"
     })[mood] ?? idleKind
+
+    // The expression, from the mood: [upper lid 0-1, lid slant (deg, + = angry), iris size, eye size]
+    // and a face for the closed-eye ones: happy ^ ^, squeeze > <, sleep —
+    readonly property string face: mood === "done" || mood === "love" ? "happy" : mood === "shy" ? "squeeze" : "open"
+    readonly property var expression: sleepy ? [0.55, 0, 1, 0.96] : ({
+        work: [0.3, 9, 0.92, 1], // Focused: narrowed, a little fierce
+        think: [0.18, -4, 0.95, 1], // Looking up and aside, mildly puzzled
+        ask: [0, -8, 1.12, 1.14], // Wide open: it needs you
+        listen: [0, -5, 1.05, 1.06],
+        error: [0.36, 14, 0.7, 1] // Angry: slanted lids, pupils shrunk
+    })[mood] ?? (quirk === "wide" ? [0, -8, 0.85, 1.12] : quirk === "squint" ? [0.42, 4, 0.95, 1] : watching || curious ? [0, -6, 1.08, 1.08] : [0.04, 0, 1, 1])
+
+    Timer { // Glances, blinks and the odd idle expression
+        interval: 2600
+        repeat: true
+        running: root.awake
+        onTriggered: {
+            interval = 1800 + Math.random() * 3200;
+            if (Math.random() < 0.45) root.look = Math.round(Math.random() * 2 - 1);
+            if (!root.sleepy) blink.restart();
+            if (root.idle && !root.watching && root.quirk === "" && Math.random() < 0.18) {
+                root.quirk = ["wink", "squint", "wide"][Math.floor(Math.random() * 3)];
+                unquirk.restart();
+            }
+        }
+    }
     Timer {
+        id: unquirk
+        interval: 1400
+        onTriggered: root.quirk = ""
+    }
+    Timer { // Idle, it changes eyes now and then
         interval: 30000
         repeat: true
         running: root.awake && root.idle
@@ -62,6 +86,13 @@ Item {
             root.idleKind = others[Math.floor(Math.random() * others.length)];
         }
     }
+    SequentialAnimation on scan { // Reading while it works
+        running: root.awake && root.mood === "work"
+        loops: Animation.Infinite
+        NumberAnimation { to: 1; duration: 900; easing.type: Easing.InOutSine }
+        NumberAnimation { to: -1; duration: 900; easing.type: Easing.InOutSine }
+    }
+
     // Tomoe click round a third of a turn now and then; while it works they spin
     property real spin: 0
     Timer {
@@ -107,12 +138,6 @@ Item {
         }
         ScriptAction { script: root.morphTurn = 0 }
     }
-    SequentialAnimation on scan { // Reading while it works
-        running: root.awake && root.mood === "work"
-        loops: Animation.Infinite
-        NumberAnimation { to: 1; duration: 900; easing.type: Easing.InOutSine }
-        NumberAnimation { to: -1; duration: 900; easing.type: Easing.InOutSine }
-    }
 
     HoverHandler { // Back and forth a few times is a pet
         id: petting
@@ -140,7 +165,7 @@ Item {
         onTriggered: petting.turns = 0
     }
 
-    Item { // Moves as a whole: hops, shakes, tilts
+    Item { // Moves as a whole: hops, shakes, pops
         id: body
         property real hop: 0
         property real shake: 0
@@ -148,22 +173,8 @@ Item {
         width: face.width
         height: face.height
         anchors.centerIn: parent
-        anchors.horizontalCenterOffset: (root.labelled || root.big ? 0 : root.look * 9) + shake
+        anchors.horizontalCenterOffset: shake
         anchors.verticalCenterOffset: hop
-        Behavior on anchors.horizontalCenterOffset {
-            enabled: !shaking.running
-            NumberAnimation {
-                duration: 260
-                easing.type: Easing.OutBack
-            }
-        }
-        Behavior on anchors.verticalCenterOffset {
-            enabled: !hopping.running
-            NumberAnimation {
-                duration: 420
-                easing.type: Easing.OutBack
-            }
-        }
 
         QtObject {
             id: breath
@@ -175,94 +186,78 @@ Item {
                 NumberAnimation { to: 0; duration: root.sleepy ? 2600 : 1700; easing.type: Easing.InOutSine }
             }
         }
-        SequentialAnimation { // A new mood arrives with a little bounce
+        SequentialAnimation { // A new mood arrives with a bounce
             id: popping
-            NumberAnimation { target: body; property: "pop"; to: 1.15; duration: 120; easing.type: Easing.OutQuad }
-            NumberAnimation { target: body; property: "pop"; to: 1; duration: 420; easing.type: Easing.OutBack; easing.overshoot: 2.5 }
+            NumberAnimation { target: body; property: "pop"; to: 1.18; duration: 110; easing.type: Easing.OutQuad }
+            NumberAnimation { target: body; property: "pop"; to: 1; duration: 460; easing.type: Easing.OutBack; easing.overshoot: 3 }
         }
         SequentialAnimation { // Happy hops when done
             id: hopping
             loops: 2
-            NumberAnimation { target: body; property: "hop"; to: -4 * root.unit; duration: 150; easing.type: Easing.OutQuad }
+            NumberAnimation { target: body; property: "hop"; to: -4 * root.unit; duration: 140; easing.type: Easing.OutQuad }
             NumberAnimation { target: body; property: "hop"; to: 0; duration: 170; easing.type: Easing.InQuad }
         }
-        SequentialAnimation { // Shakes its head at an error
+        SequentialAnimation { // Shakes at an error
             id: shaking
             loops: 3
-            NumberAnimation { target: body; property: "shake"; to: -3 * root.unit; duration: 50 }
-            NumberAnimation { target: body; property: "shake"; to: 3 * root.unit; duration: 90 }
-            NumberAnimation { target: body; property: "shake"; to: 0; duration: 50 }
+            NumberAnimation { target: body; property: "shake"; to: -3 * root.unit; duration: 45 }
+            NumberAnimation { target: body; property: "shake"; to: 3 * root.unit; duration: 85 }
+            NumberAnimation { target: body; property: "shake"; to: 0; duration: 45 }
         }
         Connections {
             target: root
             function onMoodChanged() {
                 if (!root.awake) return;
                 popping.restart();
-                if (root.mood === "done") hopping.restart();
+                if (root.mood === "done" || root.mood === "love") hopping.restart();
                 if (root.mood === "error") shaking.restart();
             }
         }
 
         Row {
             id: face
-            spacing: 14
+            spacing: 12 * root.unit
             Item {
                 id: head
                 anchors.verticalCenter: parent.verticalCenter
-                // Only the eyes tilt and breathe: scaled or rotated text renders blurry
-                rotation: root.mood === "think" ? 7 : root.mood === "love" ? -5 : 0
-                scale: body.pop * (1 + 0.035 * breath.level)
-                Behavior on rotation {
-                    NumberAnimation {
-                        duration: 500
-                        easing.type: Easing.OutBack
-                    }
-                }
+                scale: body.pop * (1 + 0.03 * breath.level)
                 width: eyes.width
                 height: eyes.height
                 Row {
                     id: eyes
                     property real lid: 1 // Blinks close it
-                    spacing: (root.big ? 7 : 4) * root.unit
+                    spacing: (root.big ? 9 : 5) * root.unit
                     Repeater {
                         model: 2
-                        Item { // One anime eye: an almond, outer corner up, iris looking round inside it
+                        Item { // One eye, drawn in a 110×60 box and scaled: all vector shapes, sharp at any size
                             id: eye
                             required property int index
                             readonly property real facing: index === 0 ? -1 : 1
-                            // Each mood is a set of lids: [upper lid, its tilt, happy curve from below, size]
-                            readonly property var target: root.sleepy ? [0.6, 0, 0, 1] : ({
-                                shy: [0.92, 0, 0, 1], // Eyes shut while you type a password
-                                think: [index === 0 ? 0.3 : 0.12, index === 0 ? -8 : 0, 0, 0.97],
-                                work: [0.22, -6 * facing, 0, 1], // Focused: a slight frown
-                                ask: [0, 0, 0, 1.12],
-                                listen: [0, 0, 0, 1.04 + 0.1 * Buddy.level],
-                                done: [0, 0, 0.5, 1.04],
-                                love: [0, 0, 0.5, 1.08],
-                                error: [0.32, -16 * facing, 0, 1]
-                            })[root.mood] ?? [0, 0, 0, root.curious ? 1.08 : 1]
-                            property real cover: target[0]
-                            property real tilt: target[1]
-                            property real smile: target[2]
-                            property real size: target[3]
-                            Behavior on cover { SpringAnimation { spring: 5; damping: 0.45; epsilon: 0.005 } }
-                            Behavior on tilt { SpringAnimation { spring: 5; damping: 0.45; epsilon: 0.1 } }
-                            Behavior on smile { SpringAnimation { spring: 5; damping: 0.45; epsilon: 0.005 } }
-                            Behavior on size { SpringAnimation { spring: 5; damping: 0.4; epsilon: 0.005 } }
-                            // Drawn in a 110×60 box and scaled: every part is a vector shape, so it stays sharp.
-                            // Built the way anime eyes are drawn: a heavy upper lash line with a flick at the outer
-                            // corner, the iris a tall oval tucked under the upper lid, the lid's shadow, a light
-                            // lower line and two highlights
-                            readonly property real s: 34 * root.unit * size / 110
-                            width: 34 * root.unit * 1.12
-                            height: 60 * 34 * root.unit * 1.12 / 110
+                            readonly property bool winking: root.quirk === "wink" && index === 1
+                            // Thinking: one eye narrower than the other
+                            readonly property var shape: root.mood === "think" && index === 0 ? [0.36, -10, 0.95, 0.97] : root.expression
+                            property real cover: shape[0]
+                            property real slant: shape[1]
+                            property real irisSize: shape[2]
+                            property real size: shape[3]
+                            // 1 open, 0 shown as a closed-eye glyph (^, >, —)
+                            property real open: root.face === "open" && !winking ? 1 : 0
+                            Behavior on cover { SpringAnimation { spring: 6; damping: 0.42; epsilon: 0.005 } }
+                            Behavior on slant { SpringAnimation { spring: 6; damping: 0.42; epsilon: 0.1 } }
+                            Behavior on irisSize { SpringAnimation { spring: 6; damping: 0.35; epsilon: 0.005 } }
+                            Behavior on size { SpringAnimation { spring: 6; damping: 0.35; epsilon: 0.005 } }
+                            Behavior on open { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+                            readonly property real s: 50 * root.unit * size / 110
+                            width: 50 * root.unit * 1.1
+                            height: 60 * 50 * root.unit * 1.1 / 110
                             readonly property string opening: "M 6 40 C 18 12 66 2 96 22 C 86 48 40 60 6 40 Z"
+                            readonly property color ink: Qt.lighter(pupil.glow, 1.3)
 
                             RectangularShadow { // Glow in the iris's colour
                                 visible: root.big
                                 anchors.centerIn: parent
                                 width: parent.width * 0.8
-                                height: parent.height * 0.6 * Math.max(0.1, 1 - eye.cover)
+                                height: parent.height * 0.6 * Math.max(0.1, (1 - eye.cover) * eye.open)
                                 radius: height / 2
                                 blur: 8 * root.unit
                                 color: Qt.alpha(pupil.glow, 0.55)
@@ -276,13 +271,14 @@ Item {
                                 // The left eye is the right one mirrored
                                 transform: Scale { origin.x: 55; xScale: eye.facing }
                                 property real lookX: root.aimX * 13 * eye.facing
-                                property real lookY: root.aimY * 5
-                                Behavior on lookX { SpringAnimation { spring: 4; damping: 0.35 } }
-                                Behavior on lookY { SpringAnimation { spring: 4; damping: 0.35 } }
+                                property real lookY: root.aimY * 6
+                                Behavior on lookX { SpringAnimation { spring: 5; damping: 0.38 } }
+                                Behavior on lookY { SpringAnimation { spring: 5; damping: 0.38 } }
 
-                                Item {
-                                    id: ball
+                                Item { // The open eye; closing squashes it to its middle line
                                     anchors.fill: parent
+                                    opacity: eye.open > 0.3 ? 1 : 0
+                                    transform: Scale { origin.y: 34; yScale: Math.max(0.04, eye.open * eyes.lid) }
                                     Shape { // White of the eye
                                         anchors.fill: parent
                                         preferredRendererType: Shape.CurveRenderer
@@ -296,8 +292,8 @@ Item {
                                         id: pupil
                                         kind: root.shownKind
                                         x: 51 - 25 + art.lookX
-                                        y: 37 - 25 + art.lookY
-                                        scale: 1.08 * root.morph
+                                        y: 36 - 25 + art.lookY
+                                        scale: 1.08 * root.morph * eye.irisSize
                                         rotation: (root.spin + root.morphTurn) * eye.facing
                                         transform: Scale { origin.x: 25; origin.y: 25; yScale: 1.12 }
                                     }
@@ -314,76 +310,97 @@ Item {
                                     Item { // Highlights: fixed to the light, they don't spin with the iris
                                         x: art.lookX
                                         y: art.lookY
-                                        Rectangle { x: 34; y: 17; width: 11; height: 11; radius: 5.5; color: "#F4FFFFFF"; antialiasing: true }
-                                        Rectangle { x: 60; y: 41; width: 5; height: 5; radius: 2.5; color: "#C8FFFFFF"; antialiasing: true }
+                                        Rectangle { x: 34; y: 17; width: 12; height: 12; radius: 6; color: "#F4FFFFFF"; antialiasing: true }
+                                        Rectangle { x: 61; y: 41; width: 5; height: 5; radius: 2.5; color: "#C8FFFFFF"; antialiasing: true }
                                     }
-                                    Shape { // Everything outside the opening in the backdrop
+                                    Item { // Upper lid: lowered and slanted by the expression (inner corner down is angry)
                                         anchors.fill: parent
-                                        preferredRendererType: Shape.CurveRenderer
-                                        ShapePath {
-                                            fillColor: root.backdrop
-                                            strokeColor: "transparent"
-                                            fillRule: ShapePath.OddEvenFill
-                                            PathSvg { path: "M -12 -12 L 122 -12 L 122 76 L -12 76 Z " + eye.opening }
+                                        clip: true // The lid only ever covers this eye
+                                        Item {
+                                        anchors.fill: parent
+                                        rotation: -eye.slant
+                                        transformOrigin: Item.Center
+                                        Rectangle {
+                                            visible: eye.cover > 0.005
+                                            x: -110
+                                            y: 4 + 52 * eye.cover - height
+                                            width: 330
+                                            height: 120
+                                            color: root.backdrop
+                                            antialiasing: true
                                         }
-                                    }
-                                    Rectangle { // Upper lid, tilted; blinking pulls it down too
-                                        readonly property real cover: Math.max(eye.cover, 1 - eyes.lid)
-                                        visible: cover > 0.005
-                                        x: -110
-                                        y: 6 + 50 * cover - height
-                                        width: 330
-                                        height: 120
-                                        color: root.backdrop
-                                        antialiasing: true
-                                        transform: Rotation {
-                                            origin.x: 165
-                                            origin.y: 120
-                                            angle: eye.tilt * eye.facing
                                         }
-                                    }
-                                    Rectangle { // A round cheek from below turns it into a smile
-                                        visible: eye.smile > 0.005
-                                        x: 51 - 75
-                                        y: 60 - 58 * eye.smile
-                                        width: 150
-                                        height: 150
-                                        radius: 75
-                                        color: root.backdrop
-                                        antialiasing: true
                                     }
                                 }
-                                Shape { // Lower line: light, short, under the middle
+                                Shape { // Outside the opening, in the backdrop (keeps the iris inside the eye)
                                     anchors.fill: parent
-                                    opacity: 1 - Math.max(eye.cover, eye.smile)
+                                    opacity: eye.open > 0.3 ? 1 : 0
+                                    transform: Scale { origin.y: 34; yScale: Math.max(0.04, eye.open * eyes.lid) }
+                                    preferredRendererType: Shape.CurveRenderer
+                                    ShapePath {
+                                        fillColor: root.backdrop
+                                        strokeColor: "transparent"
+                                        fillRule: ShapePath.OddEvenFill
+                                        PathSvg { path: "M -12 -12 L 122 -12 L 122 76 L -12 76 Z " + eye.opening }
+                                    }
+                                }
+                                Shape { // Upper lash line: heavy in the middle, flicked out at the outer corner; comes down with the lid
+                                    anchors.fill: parent
+                                    opacity: eye.open > 0.3 ? 1 : 0
+                                    transform: Scale { origin.y: 34; yScale: Math.max(0.04, eye.open * eyes.lid) }
+                                    rotation: -eye.slant
+                                    preferredRendererType: Shape.CurveRenderer
+                                    ShapePath {
+                                        fillColor: eye.ink
+                                        strokeColor: "transparent"
+                                        PathSvg { path: "M 3 42 C 14 10 64 -6 98 19 L 108 13 L 102 25 L 96 25 C 66 6 22 14 7 42 Z" }
+                                    }
+                                    y: 52 * eye.cover * 0.95
+                                }
+                                Shape { // Lower line: light and short
+                                    anchors.fill: parent
+                                    opacity: eye.open * (1 - eye.cover) * 0.9
                                     preferredRendererType: Shape.CurveRenderer
                                     ShapePath {
                                         fillColor: "transparent"
-                                        strokeColor: "#73FFFFFF"
-                                        strokeWidth: 2.4
+                                        strokeColor: "#80FFFFFF"
+                                        strokeWidth: 2.6
                                         capStyle: ShapePath.RoundCap
                                         PathSvg { path: "M 34 53 C 52 56 70 50 84 40" }
                                     }
                                 }
-                                Shape { // Upper lash line: heavy in the middle, thin at the ends, flicked out at the corner.
-                                    // It comes down with the lid when the eye closes
+                                Shape { // Closed-eye glyph: ^ happy (and the wink), > squeezed shut
                                     anchors.fill: parent
-                                    y: 50 * Math.max(eye.cover, 1 - eyes.lid) * 0.9
-                                    rotation: eye.cover > 0.05 ? eye.tilt * eye.facing * 0.6 : 0
+                                    opacity: 1 - eye.open
+                                    scale: 0.7 + 0.3 * (1 - eye.open)
                                     preferredRendererType: Shape.CurveRenderer
                                     ShapePath {
-                                        fillColor: Qt.lighter(pupil.glow, 1.25)
-                                        strokeColor: "transparent"
-                                        PathSvg { path: "M 3 42 C 14 10 64 -6 98 19 L 108 14 L 102 25 L 96 25 C 66 6 22 14 7 42 Z" }
+                                        fillColor: "transparent"
+                                        strokeColor: eye.ink
+                                        strokeWidth: 10
+                                        capStyle: ShapePath.RoundCap
+                                        joinStyle: ShapePath.RoundJoin
+                                        PathSvg { path: root.face === "squeeze" ? "M 84 16 L 26 32 L 84 48" : "M 14 46 C 30 10 80 10 96 46" }
                                     }
+                                }
+                                Rectangle { // Blush when it is happy
+                                    x: 52
+                                    y: 50
+                                    width: 46
+                                    height: 13
+                                    radius: 6.5
+                                    color: "#FF7A9A"
+                                    opacity: root.face === "happy" ? 0.6 : 0
+                                    antialiasing: true
+                                    Behavior on opacity { NumberAnimation { duration: 250 } }
                                 }
                             }
                         }
                     }
                     SequentialAnimation {
                         id: blink
-                        NumberAnimation { target: eyes; property: "lid"; to: 0.08; duration: 60; easing.type: Easing.InQuad }
-                        NumberAnimation { target: eyes; property: "lid"; to: 1; duration: 140; easing.type: Easing.OutBack }
+                        NumberAnimation { target: eyes; property: "lid"; to: 0.06; duration: 60; easing.type: Easing.InQuad }
+                        NumberAnimation { target: eyes; property: "lid"; to: 1; duration: 150; easing.type: Easing.OutBack }
                     }
                 }
             }
