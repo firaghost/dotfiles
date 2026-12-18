@@ -34,55 +34,6 @@ Item {
     readonly property color glow: colors[1]
     readonly property bool tomoeKind: kind === "sharingan" || kind === "rinneSharingan" || kind === "mangekyo"
 
-    // Fixed scatter of points (golden angle): galaxy specks
-    function scatter(n: int, inner: real, outer: real): var {
-        return Array.from({ length: n }, (_, i) => {
-            const a = i * 2.39996, f = (i + 0.5) / n, r = inner + (outer - inner) * Math.sqrt(f);
-            return { x: 25 + r * Math.cos(a), y: 25 + r * Math.sin(a), big: i % 5 === 0, tint: ["#FFFFFF", "#FFE7A3", "#A8E6FF", "#FFB3E6"][i % 4] };
-        });
-    }
-    function star(points: int, outer: real, inner: real, turn: real): string {
-        let d = "";
-        for (let i = 0; i < points * 2; i++) {
-            const r = i % 2 ? inner : outer, a = turn + i * Math.PI / points;
-            d += `${i ? "L" : "M"} ${(25 + r * Math.sin(a)).toFixed(2)} ${(25 - r * Math.cos(a)).toFixed(2)} `;
-        }
-        return d + "Z";
-    }
-    component Specks: Repeater {
-        id: specks
-        property int count: 24
-        property real inner: 6
-        property real outer: 21
-        model: iris.scatter(count, inner, outer)
-        Rectangle {
-            required property var modelData
-            x: modelData.x - width / 2
-            y: modelData.y - height / 2
-            width: modelData.big ? 1.8 : 1.1
-            height: width
-            radius: width / 2
-            color: modelData.tint
-            opacity: modelData.big ? 0.95 : 0.7
-            antialiasing: true
-        }
-    }
-    component Star: Shape {
-        id: starShape
-        property int points: 4
-        property real outer: 18
-        property real inner: 3
-        property real turn: 0
-        property color fill: "white"
-        anchors.fill: parent
-        preferredRendererType: Shape.CurveRenderer
-        ShapePath {
-            fillColor: starShape.fill
-            strokeColor: "transparent"
-            PathSvg { path: iris.star(starShape.points, starShape.outer, starShape.inner, starShape.turn) }
-        }
-    }
-
     component Disc: Shape {
         id: disc
         property real r: 10
@@ -237,7 +188,7 @@ Item {
     Item { // Star: a galaxy with a big white six-pointed star, twinkling (Oshi no Ko)
         anchors.fill: parent
         visible: iris.kind === "star"
-        Specks { count: 30; inner: 4; outer: 21 }
+        NotchSpecks { count: 30; inner: 4; outer: 21 }
         Disc { r: 12; fill: "#55FFB8F0" }
         Item {
             anchors.fill: parent
@@ -247,8 +198,8 @@ Item {
                 NumberAnimation { to: 1.12; duration: 900; easing.type: Easing.InOutSine }
                 NumberAnimation { to: 0.9; duration: 900; easing.type: Easing.InOutSine }
             }
-            Star { points: 6; outer: 19; inner: 3.4; fill: "#FFE9FB" }
-            Star { points: 4; outer: 9; inner: 1.6; turn: 0.4; fill: "white" }
+            NotchStar { points: 6; outer: 19; inner: 3.4; fill: "#FFE9FB" }
+            NotchStar { points: 4; outer: 9; inner: 1.6; turn: 0.4; fill: "white" }
         }
     }
 
@@ -256,7 +207,7 @@ Item {
         anchors.fill: parent
         visible: iris.kind === "galaxy"
         Disc { r: 15; fill: "#2A2FD0FF" }
-        Specks { count: 36; inner: 6; outer: 21.5 }
+        NotchSpecks { count: 36; inner: 6; outer: 21.5 }
         Disc { r: 6; fill: iris.colors[2] }
         Disc { r: 22.3; line: "#CC030A30"; lineWidth: 2.2 }
     }
@@ -301,7 +252,7 @@ Item {
             }
         }
         Disc { r: 9.5; fill: "#CC6E8CFF" }
-        Star { points: 4; outer: 11; inner: 2; fill: "white" }
+        NotchStar { points: 4; outer: 11; inner: 2; fill: "white" }
     }
 
     Item { // Six Eyes: glowing sky blue, bright fibres, a small dark pupil (Gojo's)
