@@ -106,7 +106,7 @@ Item {
     // "a|b" gives each eye its own, screen-left first. At rest the eyes are normal; now and then one
     // activates on its own (one normal, one Sharingan), both do, or each turns to a different one,
     // and after a few seconds they settle back
-    readonly property var powers: ["sharingan", "mangekyo", "rinneSharingan", "rinnegan", "sage", "byakugan"]
+    readonly property var powers: ["sharingan", "mangekyo", "rinneSharingan", "rinnegan", "sage", "byakugan", "star", "galaxy", "cat", "crystal", "sixEyes", "ringed"]
     property string idleKind: "normal"
     function pick(): string {
         const any = () => powers[Math.floor(Math.random() * powers.length)];
@@ -119,16 +119,19 @@ Item {
         work: "sharingan", // Spins while it works
         think: "rinnegan",
         ask: "mangekyo|rinnegan",
-        listen: "byakugan",
-        done: "sage",
-        love: "sage",
+        listen: "sixEyes",
+        done: "star", // Sparkling star eyes, not ^ ^
+        love: "star",
         error: "rinneSharingan"
     })[mood] ?? idleKind
 
     // The expression, from the mood: [upper lid 0-1, lid slant (deg, + = angry), iris size, eye size]
     // and a face for the closed-eye ones: happy ^ ^, squeeze > <, sleep —
-    readonly property string face: mood === "done" || mood === "love" ? "happy" : mood === "shy" ? "squeeze" : "open"
+    readonly property string face: "open" // Closed-eye glyphs (^ ^, > <) are gone: lids close for real
     readonly property var expression: sleepy ? [0.55, 0, 1, 0.96] : ({
+        shy: [1, 0, 1, 1], // Eyes shut while you type a password
+        done: [0, -6, 1.1, 1.08], // Bright and wide
+        love: [0, -6, 1.12, 1.1],
         work: [0.3, 9, 0.92, 1], // Focused: narrowed, a little fierce
         think: [0.18, -4, 0.95, 1], // Looking up and aside, mildly puzzled
         ask: [0, -8, 1.12, 1.14], // Wide open: it needs you
@@ -304,13 +307,13 @@ Item {
                             readonly property real facing: index === 0 ? -1 : 1
                             readonly property bool winking: root.quirk === "wink" && index === 1
                             // Thinking: one eye narrower than the other
-                            readonly property var shape: root.mood === "think" && index === 0 ? [0.36, -10, 0.95, 0.97] : root.expression
+                            readonly property var shape: winking ? [1, 0, 1, 1] : root.mood === "think" && index === 0 ? [0.36, -10, 0.95, 0.97] : root.expression
                             property real cover: shape[0]
                             property real slant: shape[1]
                             property real irisSize: shape[2]
                             property real size: shape[3]
                             // 1 open, 0 shown as a closed-eye glyph (^, >, —)
-                            property real open: root.face === "open" && !winking ? 1 : 0
+                            property real open: root.face === "open" ? 1 : 0
                             Behavior on cover { SpringAnimation { spring: 6; damping: 0.42; epsilon: 0.005 } }
                             Behavior on slant { SpringAnimation { spring: 6; damping: 0.42; epsilon: 0.1 } }
                             Behavior on irisSize { SpringAnimation { spring: 6; damping: 0.35; epsilon: 0.005 } }

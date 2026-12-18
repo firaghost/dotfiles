@@ -20,11 +20,68 @@ Item {
         sage: ["#FFD978", "#E27A10", "#211000"],
         byakugan: ["#FFFFFF", "#D3CDE6", "#8F88AB"],
         spiral: ["#FFFFFF", "#E4DEF2", "#2A2142"], // Dizzy @_@
+        // After other anime eyes: a star in a galaxy (Oshi no Ko), a starry iris, a cat's slit,
+        // a cut gem, the glowing blue of Gojo's, Makima's golden rings
+        star: ["#FF8BD8", "#6B2BD9", "#FFFFFF"],
+        galaxy: ["#6FB6FF", "#0C1F70", "#05061A"],
+        cat: ["#E6FA6A", "#4FA01A", "#0C1400"],
+        crystal: ["#9FF0FF", "#2B44C9", "#FFFFFF"],
+        sixEyes: ["#D2FAFF", "#1D8CE6", "#04203A"],
+        ringed: ["#FFD966", "#D9651A", "#5A1E00"],
         normal: ["#8FD49A", "#2E8A58", "#050A07"] // Green, the rarest eye colour (about 2% of people)
     })
     readonly property var colors: palettes[kind] ?? palettes.sharingan
     readonly property color glow: colors[1]
     readonly property bool tomoeKind: kind === "sharingan" || kind === "rinneSharingan" || kind === "mangekyo"
+
+    // Fixed scatter of points (golden angle): galaxy specks
+    function scatter(n: int, inner: real, outer: real): var {
+        return Array.from({ length: n }, (_, i) => {
+            const a = i * 2.39996, f = (i + 0.5) / n, r = inner + (outer - inner) * Math.sqrt(f);
+            return { x: 25 + r * Math.cos(a), y: 25 + r * Math.sin(a), big: i % 5 === 0, tint: ["#FFFFFF", "#FFE7A3", "#A8E6FF", "#FFB3E6"][i % 4] };
+        });
+    }
+    function star(points: int, outer: real, inner: real, turn: real): string {
+        let d = "";
+        for (let i = 0; i < points * 2; i++) {
+            const r = i % 2 ? inner : outer, a = turn + i * Math.PI / points;
+            d += `${i ? "L" : "M"} ${(25 + r * Math.sin(a)).toFixed(2)} ${(25 - r * Math.cos(a)).toFixed(2)} `;
+        }
+        return d + "Z";
+    }
+    component Specks: Repeater {
+        id: specks
+        property int count: 24
+        property real inner: 6
+        property real outer: 21
+        model: iris.scatter(count, inner, outer)
+        Rectangle {
+            required property var modelData
+            x: modelData.x - width / 2
+            y: modelData.y - height / 2
+            width: modelData.big ? 1.8 : 1.1
+            height: width
+            radius: width / 2
+            color: modelData.tint
+            opacity: modelData.big ? 0.95 : 0.7
+            antialiasing: true
+        }
+    }
+    component Star: Shape {
+        id: starShape
+        property int points: 4
+        property real outer: 18
+        property real inner: 3
+        property real turn: 0
+        property color fill: "white"
+        anchors.fill: parent
+        preferredRendererType: Shape.CurveRenderer
+        ShapePath {
+            fillColor: starShape.fill
+            strokeColor: "transparent"
+            PathSvg { path: iris.star(starShape.points, starShape.outer, starShape.inner, starShape.turn) }
+        }
+    }
 
     component Disc: Shape {
         id: disc
@@ -175,6 +232,111 @@ Item {
                 }
             }
         }
+    }
+
+    Item { // Star: a galaxy with a big white six-pointed star, twinkling (Oshi no Ko)
+        anchors.fill: parent
+        visible: iris.kind === "star"
+        Specks { count: 30; inner: 4; outer: 21 }
+        Disc { r: 12; fill: "#55FFB8F0" }
+        Item {
+            anchors.fill: parent
+            SequentialAnimation on scale {
+                running: iris.kind === "star" && iris.visible
+                loops: Animation.Infinite
+                NumberAnimation { to: 1.12; duration: 900; easing.type: Easing.InOutSine }
+                NumberAnimation { to: 0.9; duration: 900; easing.type: Easing.InOutSine }
+            }
+            Star { points: 6; outer: 19; inner: 3.4; fill: "#FFE9FB" }
+            Star { points: 4; outer: 9; inner: 1.6; turn: 0.4; fill: "white" }
+        }
+    }
+
+    Item { // Galaxy: deep blue full of stars, a dark pupil
+        anchors.fill: parent
+        visible: iris.kind === "galaxy"
+        Disc { r: 15; fill: "#2A2FD0FF" }
+        Specks { count: 36; inner: 6; outer: 21.5 }
+        Disc { r: 6; fill: iris.colors[2] }
+        Disc { r: 22.3; line: "#CC030A30"; lineWidth: 2.2 }
+    }
+
+    Item { // Cat: a vertical slit
+        anchors.fill: parent
+        visible: iris.kind === "cat"
+        Disc { r: 13; fill: "#40FFF8B0" }
+        Shape {
+            anchors.fill: parent
+            preferredRendererType: Shape.CurveRenderer
+            ShapePath {
+                fillColor: iris.colors[2]
+                strokeColor: "transparent"
+                PathSvg { path: "M 25 6 C 29 15 29 35 25 44 C 21 35 21 15 25 6 Z" }
+            }
+        }
+        Disc { r: 22.3; line: "#B3203A00"; lineWidth: 2 }
+    }
+
+    Item { // Crystal: a cut gem, facets in blues and violets, a star at its heart
+        anchors.fill: parent
+        visible: iris.kind === "crystal"
+        Repeater {
+            model: 12
+            Shape {
+                required property int index
+                anchors.fill: parent
+                preferredRendererType: Shape.CurveRenderer
+                ShapePath {
+                    fillColor: ["#7FE3FF", "#3B5BE0", "#B48CFF", "#2CC5F0", "#5B3FD9", "#9FF0FF"][index % 6]
+                    strokeColor: "#66FFFFFF"
+                    strokeWidth: 0.5
+                    PathSvg {
+                        path: {
+                            const a0 = index * Math.PI / 6, a1 = a0 + Math.PI / 6, r = 23, m = 9;
+                            const p = (a, rr) => `${(25 + rr * Math.cos(a)).toFixed(2)} ${(25 + rr * Math.sin(a)).toFixed(2)}`;
+                            return `M ${p(a0 + 0.26, m)} L ${p(a0, r)} L ${p(a1, r)} Z`;
+                        }
+                    }
+                }
+            }
+        }
+        Disc { r: 9.5; fill: "#CC6E8CFF" }
+        Star { points: 4; outer: 11; inner: 2; fill: "white" }
+    }
+
+    Item { // Six Eyes: glowing sky blue, bright fibres, a small dark pupil (Gojo's)
+        anchors.fill: parent
+        visible: iris.kind === "sixEyes"
+        Repeater {
+            model: 36
+            Item {
+                required property int index
+                anchors.fill: parent
+                rotation: index * 10
+                Rectangle {
+                    x: 25 - width / 2
+                    y: 3.5
+                    width: 0.8
+                    height: 15
+                    radius: 0.4
+                    color: index % 2 ? "#CCFFFFFF" : "#8099F0FF"
+                    antialiasing: true
+                }
+            }
+        }
+        Disc { r: 7; fill: "#80FFFFFF" }
+        Disc { r: 4; fill: iris.colors[2] }
+        Disc { r: 22.5; line: "#E6083A70"; lineWidth: 2.4 }
+    }
+
+    Item { // Ringed: golden rings round a small pupil (Makima's)
+        anchors.fill: parent
+        visible: iris.kind === "ringed"
+        Repeater {
+            model: [6, 10, 14, 18, 21.5]
+            Disc { required property real modelData; r: modelData; line: Qt.alpha(iris.colors[2], 0.75); lineWidth: 1.2 }
+        }
+        Disc { r: 2.6; fill: iris.colors[2] }
     }
 
     Item { // Normal: a green eye drawn like a real one: fibres, a gold burst round the pupil, a dark rim
