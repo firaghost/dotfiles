@@ -629,25 +629,6 @@ PanelWindow {
         property bool snapped: false // The neck stays broken until it merges back
         // What Claude is doing, shown by the pet while the music plays (a question takes the whole notch)
         readonly property string claude: ["work", "think", "listen", "done", "error", "love"].includes(Buddy.mood) ? Buddy.mood : ""
-        readonly property color tone: claude ? Buddy.accent : AlbumColor.accent
-        property real breathe: 0 // Thinking: the rim breathes
-        SequentialAnimation on breathe {
-            running: pet.out && pet.claude === "think"
-            loops: Animation.Infinite
-            NumberAnimation { to: 1; duration: 2200; easing.type: Easing.InOutSine }
-            NumberAnimation { to: 0; duration: 2200; easing.type: Easing.InOutSine }
-        }
-        property real march: 0 // Working: the dashes march round the rim
-        NumberAnimation on march {
-            running: pet.out && pet.claude === "work"
-            loops: Animation.Infinite
-            from: 0
-            to: -7.5 // One dash and gap, in line widths
-            duration: 4000
-        }
-        // How lit the rim is: off with just music (only the eyes), else a quiet sign of what Claude is doing
-        readonly property real lit: claude === "listen" ? 0.3 + 0.4 * Buddy.level : claude === "think" ? 0.35 + 0.3 * breathe : claude ? 0.6 : 0
-        property real gap: -width // From the notch's right edge; below 0 it is tucked behind the notch
         x: shape.x + shape.width + gap
         z: -1 // Under the notch, so it hides behind it when tucked
         width: 80
@@ -710,29 +691,6 @@ PanelWindow {
                 origin.x: 0
                 origin.y: 0
                 yScale: 1 + (1 - xScale) * 0.5
-            }
-            Shape { // The rim: lit by the beat, or by what Claude is doing
-                anchors.fill: parent
-                opacity: pet.lit
-                visible: opacity > 0
-                Behavior on opacity { NumberAnimation { duration: 400 } }
-                layer.enabled: true // Smooth edges for the dashed line
-                layer.samples: 4
-                ShapePath {
-                    fillColor: "transparent"
-                    strokeColor: pet.tone
-                    strokeWidth: 1.4
-                    capStyle: ShapePath.RoundCap
-                    strokeStyle: pet.claude === "work" ? ShapePath.DashLine : ShapePath.SolidLine
-                    dashPattern: [4, 3.5]
-                    dashOffset: pet.march
-                    PathSvg { // Along the sides and round the bottom, just inside the edge
-                        readonly property real w: pet.width - 0.7
-                        readonly property real h: pet.height - 0.7
-                        readonly property real r: pet.height / 2 - 0.7
-                        path: `M 0.7 0 L 0.7 ${h - r} A ${r} ${r} 0 0 0 ${0.7 + r} ${h} L ${w - r} ${h} A ${r} ${r} 0 0 0 ${w} ${h - r} L ${w} 0`
-                    }
-                }
             }
             NotchIdle {
                 id: petFace
