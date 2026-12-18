@@ -392,23 +392,13 @@ PanelWindow {
                 iconSize: 17
                 color: Appearance.colors.colSubtext
             }
-            MusicBars { // Hidden: the eyes are the visualiser now, but its beat feeds them
+            MusicBars { // The visualiser: mirrored, kicks on the beat, album-coloured
                 id: bars
-                visible: false
-                Layout.preferredHeight: 14
+                visible: MprisController.isPlaying
+                Layout.preferredWidth: implicitWidth
+                Layout.preferredHeight: implicitHeight
                 color: AlbumColor.accent
                 playing: (root.player?.isPlaying ?? false) && !GlobalStates.screenLocked // Kept running while open: starting it again on every close stalls the animation // Covered while locked: the lock screen has its own
-            }
-            NotchIdle { // The visualiser: pulses and sways on the beat, matches the song's mood, album-coloured
-                visible: MprisController.isPlaying
-                Layout.preferredWidth: 66
-                Layout.fillHeight: true
-                unit: 0.58
-                showText: false
-                mood: "vibe"
-                levels: bars.levels
-                albumTint: AlbumColor.accent
-                awake: visible && !root.open && root.main === "music"
             }
         }
 
