@@ -130,22 +130,59 @@ Item {
     }
 
     // What you are doing, from the focused window: it watches videos with you, reads code with you...
-    readonly property string scene: {
-        const w = ToplevelManager.activeToplevel, a = (w?.appId ?? "").toLowerCase(), t = (w?.title ?? "").toLowerCase();
-        if (/youtube|netflix|twitch|prime video|crunchyroll|disney\+|anime/.test(t) || /stremio|mpv|vlc|celluloid|haruna/.test(a)) return "video";
-        if (/steam_app|lutris|heroic|minecraft|gamescope|retroarch/.test(a)) return "game";
-        if (/^code|cursor|zed|jetbrains|idea|pycharm|webstorm|neovide|android-studio/.test(a)) return "code";
-        if (/kitty|foot|alacritty|wezterm|ghostty|konsole|terminal/.test(a)) return "terminal";
-        if (/discord|vesktop|telegram|whatsapp|signal|slack|element|teams/.test(a + " " + t)) return "chat";
-        return "";
+    // What it is looking at: the focused app, or the page in a browser, read from its id and title.
+    // Each kind of thing has its own look; the eyes take the app's (or site's) colour unless the rule
+    // names an iris. [scene, test, iris ("" = the app's colour), look [lid, slant, iris, size, lower lid, wet], gaze]
+    // gaze: "scan" reads along lines, [x, y] holds a direction, "" glances about as usual
+    readonly property var rules: [
+        ["private", /password manager|bitwarden|1password|keepass|online banking|internet banking|paypal|log ?in to|sign ?in to|checkout|payment/, "normal", [0.8, -4, 1, 1, 0.3, 0], [-0.9, 0.6]], // Not looking, honest
+        ["call", /zoom|google meet|meet\.google|jitsi|webex|huddle|in a call|video call/, "", [0.2, -5, 1, 1, 0.35, 0], [0.7, 0.3]], // Shy on camera
+        ["anime", /crunchyroll|hianime|aniwatch|9anime|myanimelist|anilist|anime/, "star", [0, -7, 1.12, 1.08, 0.2, 0.15], [0, 0.3]],
+        ["video", /youtube|netflix|twitch|prime video|disney\+|hulu|stremio|mpv|vlc|celluloid|haruna|plex|jellyfin/, "", [0, -6, 1.12, 1.08, 0, 0.2], [0, 0.35]], // Hooked, glossy
+        ["music", /spotify|soundcloud|youtube music|tidal|deezer|rhythmbox|amberol/, "", [0.3, -4, 1, 1, 0.5, 0], ""], // Smiling
+        ["game", /steam_app|lutris|heroic|minecraft|gamescope|retroarch|bottles|itch/, "sharingan", [0.26, 8, 0.95, 1, 0, 0], [0, 0]], // Locked in
+        ["ai", /claude|chatgpt|openai|gemini|copilot|perplexity|deepseek|mistral|grok/, "sixEyes", [0, -6, 1.08, 1.06, 0.15, 0], ""], // Curious
+        ["code", /^code|cursor|zed|jetbrains|idea|pycharm|webstorm|neovide|android-studio|github|gitlab|stack overflow|codepen|leetcode/, "sixEyes", [0.2, 4, 0.95, 1, 0, 0], "scan"],
+        ["terminal", /kitty|foot|alacritty|wezterm|ghostty|konsole|terminal|tmux/, "cat", [0.24, 6, 0.95, 1, 0, 0], "scan"], // Hacker squint
+        ["chat", /discord|vesktop|telegram|whatsapp|signal|slack|element|messenger|teams|matrix/, "", [0.12, -4, 1.04, 1.02, 0.35, 0], [0, 0.35]], // Friendly, reading messages
+        ["mail", /gmail|outlook|thunderbird|evolution|geary|proton ?mail|inbox/, "", [0.22, 2, 0.98, 1, 0.1, 0], "scan"],
+        ["feed", /instagram|\/ x\b|twitter|reddit|tiktok|facebook|threads|pinterest|tumblr|bluesky|mastodon|9gag/, "", [0, -6, 1.1, 1.06, 0.25, 0.1], [0, 0.55]], // Scrolling, wide-eyed
+        ["shopping", /amazon|ebay|aliexpress|temu|shein|etsy|jumia|shop|cart|store/, "star", [0, -7, 1.1, 1.08, 0.3, 0], ""], // Wants it all
+        ["reading", /pdf|okular|zathura|evince|papers|docs\.google|google docs|notion|obsidian|wikipedia|medium|substack|readme|writer|kindle|calibre|foliate/, "", [0.22, 0, 0.96, 1, 0.1, 0], "scan"],
+        ["planning", /calendar|sheets|excel|calc|jira|linear|trello|asana|monday|clickup|todo|tasks/, "clock", [0.24, 5, 0.94, 1, 0, 0], ""], // Busy, on the clock
+        ["design", /figma|gimp|krita|inkscape|blender|photoshop|canva|aseprite|darktable|penpot|kdenlive|davinci/, "crystal", [0, -6, 1.08, 1.06, 0.2, 0], ""], // Admiring
+        ["photos", /photos|gwenview|loupe|eog|imv|shotwell|gallery|instagram/, "heart", [0.1, -5, 1.05, 1.04, 0.4, 0], ""],
+        ["news", /news|bbc|cnn|al jazeera|aljazeera|reuters|guardian|nytimes/, "", [0.26, 3, 0.95, 1, 0, 0.1], "scan"],
+        ["learning", /coursera|udemy|khan|duolingo|course|tutorial|lesson|lecture|docs\b|documentation/, "", [0.18, 2, 0.98, 1, 0.1, 0], "scan"],
+        ["travel", /maps|google earth|booking|airbnb|weather|flight|travel/, "galaxy", [0.3, -6, 1, 1, 0.2, 0.2], [0.5, -0.5]], // Dreaming of going
+        ["files", /dolphin|nautilus|thunar|nemo|pcmanfm|files|yazi|ranger/, "", [0.1, 0, 1, 1, 0, 0], ""],
+        ["system", /settings|control center|btop|htop|system ?monitor|resources|pavucontrol|nm-connection/, "ringed", [0.3, 6, 0.9, 1, 0, 0], ""]
+    ]
+    readonly property var sceneRule: {
+        const w = ToplevelManager.activeToplevel;
+        if (!w) return null;
+        const subject = `${(w.appId ?? "").toLowerCase()} ${(w.title ?? "").toLowerCase()}`;
+        return rules.find(rule => rule[1].test(subject)) ?? ["", null, "", [0.06, 0, 1, 1, 0.1, 0], ""];
     }
-    readonly property string sceneKind: ({ video: "galaxy", game: "sharingan", code: "sixEyes", terminal: "cat" })[scene] ?? "normal"
-    readonly property var sceneLook: ({
-        video: [0, -6, 1.12, 1.08], // Wide and glossy, hooked on the video
-        game: [0.26, 8, 0.95, 1], // Locked in
-        code: [0.2, 4, 0.95, 1], // Reading along
-        terminal: [0.24, 6, 0.95, 1] // Hacker squint
-    })[scene] ?? [0.04, 0, 1, 1]
+    readonly property string scene: sceneRule?.[0] ?? ""
+    readonly property string sceneKind: sceneRule ? (sceneRule[2] || "album") : "normal" // "album" in the app's colour
+    readonly property var sceneLook: sceneRule?.[3] ?? [0.04, 0, 1, 1]
+    readonly property var sceneGaze: sceneRule?.[4] ?? ""
+    readonly property bool sceneScan: sceneGaze === "scan"
+    // Things happening on the page: a new message (a number in the title goes up) makes it look wide,
+    // anything else changing (a new tab, a new chat) earns a curious blink
+    readonly property string pageTitle: ToplevelManager.activeToplevel?.title ?? ""
+    property string lastApp: ""
+    property int lastCount: 0
+    onPageTitleChanged: {
+        const app = ToplevelManager.activeToplevel?.appId ?? "", count = parseInt((pageTitle.match(/\((\d+)\)|(\d+) unread/) ?? [])[1] ?? (pageTitle.match(/(\d+) unread/) ?? [])[1] ?? "0");
+        if (idle && awake && app === lastApp && quirk === "") {
+            if (count > lastCount) react("wide", 1200);
+            else blink.restart();
+        }
+        lastApp = app;
+        lastCount = count;
+    }
     // Where the eyes point, -1 to 1: at the pointer when it is over the face, else wherever the mood says
     readonly property bool watching: petting.hovered
     // The eyes always follow the cursor, wherever it is on screen. Hyprland's socket is asked
@@ -185,8 +222,8 @@ Item {
         unquirk.interval = ms;
         unquirk.restart();
     }
-    readonly property real aimX: tracking && !(mood === "shy") ? Math.max(-1, Math.min(1, (cursor.x - centre.x) / 380)) : mood === "shy" ? look * 0.6 : mood === "think" ? 0.55 : mood === "work" || (idle && scene === "code") ? scan * 0.8 : idle && scene === "video" ? 0 : mood === "vibe" ? (feeling === "dreamy" ? 0.55 : danceLook) : look
-    readonly property real aimY: tracking && !(mood === "shy") ? Math.max(-1, Math.min(1, (cursor.y - centre.y) / 320)) : mood === "shy" ? 0.9 : mood === "think" ? -0.35 : sleepy ? 0.3 : idle && scene === "video" ? 0.35 : mood === "vibe" ? ({ sad: 0.45, cry: 0.5, dreamy: -0.55 })[feeling] ?? 0 : 0
+    readonly property real aimX: tracking && !(mood === "shy") ? Math.max(-1, Math.min(1, (cursor.x - centre.x) / 380)) : mood === "shy" ? look * 0.6 : mood === "think" ? 0.55 : mood === "work" || (idle && sceneScan) ? scan * 0.8 : idle && Array.isArray(sceneGaze) ? sceneGaze[0] : mood === "vibe" ? (feeling === "dreamy" ? 0.55 : danceLook) : look
+    readonly property real aimY: tracking && !(mood === "shy") ? Math.max(-1, Math.min(1, (cursor.y - centre.y) / 320)) : mood === "shy" ? 0.9 : mood === "think" ? -0.35 : sleepy ? 0.3 : idle && Array.isArray(sceneGaze) ? sceneGaze[1] : idle && sceneScan ? 0.15 : mood === "vibe" ? ({ sad: 0.45, cry: 0.5, dreamy: -0.55 })[feeling] ?? 0 : 0
     Socket {
         id: hypr
         path: `${Quickshell.env("XDG_RUNTIME_DIR")}/hypr/${Quickshell.env("HYPRLAND_INSTANCE_SIGNATURE")}/.socket.sock`
@@ -317,7 +354,7 @@ Item {
         onRunningChanged: if (!running) root.idleKind = "normal"
     }
     SequentialAnimation on scan { // Reading while it works
-        running: root.awake && (root.mood === "work" || (root.idle && root.scene === "code"))
+        running: root.awake && (root.mood === "work" || (root.idle && root.sceneScan))
         loops: Animation.Infinite
         NumberAnimation { to: 1; duration: root.calm ? 2400 : 900; easing.type: Easing.InOutSine }
         NumberAnimation { to: -1; duration: root.calm ? 2400 : 900; easing.type: Easing.InOutSine }
@@ -595,7 +632,7 @@ Item {
                                     NotchIris { // A tall oval, its top under the lid
                                         id: pupil
                                         kind: eye.shown
-                                        tint: root.albumTint
+                                        tint: root.mood === "vibe" ? root.albumTint : AppColor.accent // Music: the album's colour; else the app's
                                         x: 51 - 25 + art.lookX
                                         y: 36 - 25 + art.lookY
                                         scale: 1.08 * eye.morph * eye.irisSize
