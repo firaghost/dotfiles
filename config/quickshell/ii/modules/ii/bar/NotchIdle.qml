@@ -173,12 +173,22 @@ Item {
     // anything else changing (a new tab, a new chat) earns a curious blink
     readonly property string pageTitle: ToplevelManager.activeToplevel?.title ?? ""
     property string lastApp: ""
+    // The music pet glances at each new page for a few seconds, then goes back to the song.
+    // On a private page it keeps looking away for as long as you stay there
+    property bool peeking: false
+    Timer { id: peekEnd; interval: 6000; onTriggered: root.peeking = false }
+    readonly property bool onPage: calm && mood === "vibe" && sceneRule !== null && (peeking || scene === "private")
     property int lastCount: 0
     onPageTitleChanged: {
         const app = ToplevelManager.activeToplevel?.appId ?? "", count = parseInt((pageTitle.match(/\((\d+)\)|(\d+) unread/) ?? [])[1] ?? (pageTitle.match(/(\d+) unread/) ?? [])[1] ?? "0");
         if (idle && awake && app === lastApp && quirk === "") {
             if (count > lastCount) react("wide", 1200);
             else blink.restart();
+        }
+        if (calm && awake && mood === "vibe") {
+            if (app === lastApp && count > lastCount) react("wide", 1200);
+            peeking = true;
+            peekEnd.restart();
         }
         lastApp = app;
         lastCount = count;
@@ -222,8 +232,8 @@ Item {
         unquirk.interval = ms;
         unquirk.restart();
     }
-    readonly property real aimX: tracking && !(mood === "shy") ? Math.max(-1, Math.min(1, (cursor.x - centre.x) / 380)) : mood === "shy" ? look * 0.6 : mood === "think" ? 0.55 : mood === "work" || (idle && sceneScan) ? scan * 0.8 : idle && Array.isArray(sceneGaze) ? sceneGaze[0] : mood === "vibe" ? (feeling === "dreamy" ? 0.55 : danceLook) : look
-    readonly property real aimY: tracking && !(mood === "shy") ? Math.max(-1, Math.min(1, (cursor.y - centre.y) / 320)) : mood === "shy" ? 0.9 : mood === "think" ? -0.35 : sleepy ? 0.3 : idle && Array.isArray(sceneGaze) ? sceneGaze[1] : idle && sceneScan ? 0.15 : mood === "vibe" ? ({ sad: 0.45, cry: 0.5, dreamy: -0.55 })[feeling] ?? 0 : 0
+    readonly property real aimX: tracking && !(mood === "shy") ? Math.max(-1, Math.min(1, (cursor.x - centre.x) / 380)) : mood === "shy" ? look * 0.6 : mood === "think" ? 0.55 : mood === "work" || ((idle || onPage) && sceneScan) ? scan * 0.8 : (idle || onPage) && Array.isArray(sceneGaze) ? sceneGaze[0] : mood === "vibe" ? (feeling === "dreamy" ? 0.55 : danceLook) : look
+    readonly property real aimY: tracking && !(mood === "shy") ? Math.max(-1, Math.min(1, (cursor.y - centre.y) / 320)) : mood === "shy" ? 0.9 : mood === "think" ? -0.35 : sleepy ? 0.3 : (idle || onPage) && Array.isArray(sceneGaze) ? sceneGaze[1] : (idle || onPage) && sceneScan ? 0.15 : mood === "vibe" ? ({ sad: 0.45, cry: 0.5, dreamy: -0.55 })[feeling] ?? 0 : 0
     Socket {
         id: hypr
         path: `${Quickshell.env("XDG_RUNTIME_DIR")}/hypr/${Quickshell.env("HYPRLAND_INSTANCE_SIGNATURE")}/.socket.sock`
@@ -278,7 +288,7 @@ Item {
         love: "star",
         error: "rinneSharingan"
         // vibe: whatever it has transformed into, else its usual eyes
-    })[mood] ?? (idleKind !== "normal" ? idleKind : idle ? sceneKind : mood === "vibe" ? (feelKind || "album") : "normal")
+    })[mood] ?? (idleKind !== "normal" ? idleKind : idle || onPage ? sceneKind : mood === "vibe" ? (feelKind || "album") : "normal")
 
     // The expression, from the mood: [upper lid 0-1, lid slant (deg, + = angry), iris size, eye size]
     // and a face for the closed-eye ones: happy ^ ^, squeeze > <, sleep —
@@ -287,7 +297,7 @@ Item {
         // Password: eyes shut... mostly. Now and then it peeks at what you type, and snaps shut again
         shy: quirk === "peek" ? [0.62, -4, 1, 1] : [1, 0, 1, 1],
         // vibe: [upper lid, slant, iris, size, lower lid raised (smiling eyes), wet (tears)]
-        vibe: quirk === "drop" ? [0, -10, 1.15, 1.12] : quirk === "feel" ? [1, -4, 1, 1, feeling === "sad" ? 0.1 : 0.62, 0] : ({
+        vibe: quirk === "wide" ? [0, -8, 0.85, 1.12] : onPage ? sceneLook : quirk === "drop" ? [0, -10, 1.15, 1.12] : quirk === "feel" ? [1, -4, 1, 1, feeling === "sad" ? 0.1 : 0.62, 0] : ({
             chill: [0.45, -3, 1, 1, 0.2, 0], // Heavy, peaceful lids
             enjoy: [0.16, -3, 1.04, 1.02, 0.66, 0], // Smiling eyes: the lower lids rise
             fun: [0.03, -5, 1.1, 1.05, 0.32, 0], // Bright, sparkling
@@ -354,7 +364,7 @@ Item {
         onRunningChanged: if (!running) root.idleKind = "normal"
     }
     SequentialAnimation on scan { // Reading while it works
-        running: root.awake && (root.mood === "work" || (root.idle && root.sceneScan))
+        running: root.awake && (root.mood === "work" || ((root.idle || root.onPage) && root.sceneScan))
         loops: Animation.Infinite
         NumberAnimation { to: 1; duration: root.calm ? 2400 : 900; easing.type: Easing.InOutSine }
         NumberAnimation { to: -1; duration: root.calm ? 2400 : 900; easing.type: Easing.InOutSine }
@@ -632,7 +642,7 @@ Item {
                                     NotchIris { // A tall oval, its top under the lid
                                         id: pupil
                                         kind: eye.shown
-                                        tint: root.mood === "vibe" ? root.albumTint : AppColor.accent // Music: the album's colour; else the app's
+                                        tint: root.mood === "vibe" && !root.onPage ? root.albumTint : AppColor.accent // Music: the album's colour; else the app's
                                         x: 51 - 25 + art.lookX
                                         y: 36 - 25 + art.lookY
                                         scale: 1.08 * eye.morph * eye.irisSize
