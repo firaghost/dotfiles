@@ -625,25 +625,29 @@ PanelWindow {
     Item {
         id: pet
         readonly property bool out: MprisController.isPlaying && root.main === "music" && !root.open && !root.fullscreen && !GlobalStates.screenLocked
-        readonly property real snap: 18 // The liquid neck breaks at this gap
+        readonly property real snap: 12 // The liquid neck breaks at this gap
+        readonly property real rest: 4 // Its gap from the notch once free
         property bool snapped: false // The neck stays broken until it merges back
         // What Claude is doing, shown by the pet while the music plays (a question takes the whole notch)
         readonly property string claude: ["work", "think", "listen", "done", "error", "love"].includes(Buddy.mood) ? Buddy.mood : ""
+        property real gap: -width // From the notch's right edge; below 0 it is tucked behind the notch
         x: shape.x + shape.width + gap
         z: -1 // Under the notch, so it hides behind it when tucked
-        width: 80
+        transformOrigin: Item.Left
+        width: 90
         height: root.closedHeight
         visible: gap > -width + 1
-        onOutChanged: out ? splitOut.restart() : mergeIn.restart()
+        // The notch opening: it fades away quickly rather than racing the growing notch; music stopping: it flows back in
+        onOutChanged: out ? splitOut.restart() : root.open ? vanish.restart() : mergeIn.restart()
         Component.onCompleted: if (out) splitOut.restart()
 
         SequentialAnimation {
             id: splitOut
-            ScriptAction { script: { mergeIn.stop(); pet.snapped = false; } }
-            NumberAnimation { target: pet; property: "gap"; to: pet.snap + 6; duration: 560; easing.type: Easing.InOutCubic } // Pulls the neck thin until it snaps
+            ScriptAction { script: { mergeIn.stop(); vanish.stop(); pet.snapped = false; pet.opacity = 1; pet.scale = 1; } }
+            NumberAnimation { target: pet; property: "gap"; to: pet.snap + 3; duration: 520; easing.type: Easing.InOutCubic } // Pulls the neck thin until it snaps
             PropertyAction { target: pet; property: "snapped"; value: true }
             ParallelAnimation {
-                NumberAnimation { target: pet; property: "gap"; to: 10; duration: 460; easing.type: Easing.OutBack; easing.overshoot: 3 }
+                NumberAnimation { target: pet; property: "gap"; to: pet.rest; duration: 420; easing.type: Easing.OutBack; easing.overshoot: 1.5 }
                 SequentialAnimation { // Wobbles free
                     NumberAnimation { target: jelly; property: "xScale"; to: 0.9; duration: 90; easing.type: Easing.OutQuad }
                     NumberAnimation { target: jelly; property: "xScale"; to: 1; duration: 600; easing.type: Easing.OutElastic; easing.amplitude: 1; easing.period: 0.5 }
@@ -654,6 +658,17 @@ PanelWindow {
             id: mergeIn
             ScriptAction { script: { splitOut.stop(); pet.snapped = false; } }
             NumberAnimation { target: pet; property: "gap"; to: -pet.width; duration: 520; easing.type: Easing.InBack; easing.overshoot: 1.6 }
+        }
+        SequentialAnimation {
+            id: vanish
+            ScriptAction { script: splitOut.stop() }
+            ParallelAnimation {
+                NumberAnimation { target: pet; property: "opacity"; to: 0; duration: 140; easing.type: Easing.InQuad }
+                NumberAnimation { target: pet; property: "scale"; to: 0.7; duration: 140; easing.type: Easing.InQuad }
+            }
+            PropertyAction { target: pet; property: "gap"; value: -pet.width }
+            PropertyAction { target: pet; property: "opacity"; value: 1 }
+            PropertyAction { target: pet; property: "scale"; value: 1 }
         }
         SequentialAnimation { // Poked: squishes and its eyes sparkle
             id: poked
@@ -695,10 +710,10 @@ PanelWindow {
             NotchIdle {
                 id: petFace
                 anchors.fill: parent
-                anchors.leftMargin: 4
-                anchors.rightMargin: 4
+                anchors.leftMargin: 3
+                anchors.rightMargin: 3
                 anchors.bottomMargin: 2
-                unit: 0.62
+                unit: 0.72
                 showText: false
                 calm: true
                 mood: pet.claude || "vibe"
