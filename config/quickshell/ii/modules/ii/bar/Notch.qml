@@ -31,7 +31,7 @@ PanelWindow {
         FocusMode.started ? "focus" : "",
         ScreenTools.recording ? "recording" : "",
         Privacy.micActive ? "mic" : "",
-        Buddy.active ? "buddy" : ""
+        Buddy.active && !pet.out ? "buddy" : "" // The pet shows Claude while it is out
     ].filter(activity => activity !== "" && activity !== main)
     readonly property real closedWidth: main === "buddy" ? 400 : main === "focus" ? 300 : main === "recording" ? 210 : main !== "music" ? 185 : musicWidth
     // Sized to the song: snug round a short title, full width once there are lyrics to sing,
@@ -627,6 +627,26 @@ PanelWindow {
         readonly property bool out: MprisController.isPlaying && root.main === "music" && !root.open && !root.fullscreen && !GlobalStates.screenLocked
         readonly property real snap: 18 // The liquid neck breaks at this gap
         property bool snapped: false // The neck stays broken until it merges back
+        // What Claude is doing, shown by the pet while the music plays (a question takes the whole notch)
+        readonly property string claude: ["work", "think", "listen", "done", "error", "love"].includes(Buddy.mood) ? Buddy.mood : ""
+        readonly property color tone: claude ? Buddy.accent : AlbumColor.accent
+        property real breathe: 0 // Thinking: the rim breathes
+        SequentialAnimation on breathe {
+            running: pet.out && pet.claude === "think"
+            loops: Animation.Infinite
+            NumberAnimation { to: 1; duration: 1100; easing.type: Easing.InOutSine }
+            NumberAnimation { to: 0; duration: 1100; easing.type: Easing.InOutSine }
+        }
+        property real march: 0 // Working: the dashes march round the rim
+        NumberAnimation on march {
+            running: pet.out && pet.claude === "work"
+            loops: Animation.Infinite
+            from: 0
+            to: -7.5 // One dash and gap, in line widths
+            duration: 1600
+        }
+        // How lit the rim is: the beat while it listens to music, else Claude's state
+        readonly property real lit: claude === "listen" ? 0.25 + 0.75 * Buddy.level : claude === "think" ? 0.3 + 0.6 * breathe : claude ? 0.85 : 0.18 + 0.7 * petFace.pulse
         property real gap: -width // From the notch's right edge; below 0 it is tucked behind the notch
         x: shape.x + shape.width + gap
         z: -1 // Under the notch, so it hides behind it when tucked
@@ -644,8 +664,8 @@ PanelWindow {
             ParallelAnimation {
                 NumberAnimation { target: pet; property: "gap"; to: 10; duration: 460; easing.type: Easing.OutBack; easing.overshoot: 3 }
                 SequentialAnimation { // Wobbles free
-                    NumberAnimation { target: jelly; property: "xScale"; to: 0.82; duration: 90; easing.type: Easing.OutQuad }
-                    NumberAnimation { target: jelly; property: "xScale"; to: 1; duration: 700; easing.type: Easing.OutElastic; easing.amplitude: 1.2; easing.period: 0.35 }
+                    NumberAnimation { target: jelly; property: "xScale"; to: 0.9; duration: 90; easing.type: Easing.OutQuad }
+                    NumberAnimation { target: jelly; property: "xScale"; to: 1; duration: 600; easing.type: Easing.OutElastic; easing.amplitude: 1; easing.period: 0.5 }
                 }
             }
         }
@@ -657,8 +677,8 @@ PanelWindow {
         SequentialAnimation { // Poked: squishes and its eyes sparkle
             id: poked
             ScriptAction { script: petFace.react("drop", 1600) }
-            NumberAnimation { target: jelly; property: "xScale"; to: 1.18; duration: 90; easing.type: Easing.OutQuad }
-            NumberAnimation { target: jelly; property: "xScale"; to: 1; duration: 600; easing.type: Easing.OutElastic; easing.amplitude: 1.2; easing.period: 0.35 }
+            NumberAnimation { target: jelly; property: "xScale"; to: 0.92; duration: 140; easing.type: Easing.OutQuad }
+            NumberAnimation { target: jelly; property: "xScale"; to: 1; duration: 320; easing.type: Easing.OutCubic }
         }
 
         Shape { // The liquid neck to the notch: thins as it stretches, gone once it snaps
@@ -691,6 +711,31 @@ PanelWindow {
                 origin.y: 0
                 yScale: 1 + (1 - xScale) * 0.5
             }
+            Rectangle { // A soft glow rising from the bottom, in the rim's colour
+                anchors.fill: parent
+                bottomLeftRadius: height / 2
+                bottomRightRadius: height / 2
+                gradient: Gradient {
+                    GradientStop { position: 0.35; color: "transparent" }
+                    GradientStop { position: 1; color: Qt.alpha(pet.tone, 0.2 * pet.lit) }
+                }
+            }
+            Shape { // The rim: lit by the beat, or by what Claude is doing
+                anchors.fill: parent
+                opacity: pet.lit
+                layer.enabled: true // Smooth edges for the dashed line
+                layer.samples: 4
+                ShapePath {
+                    fillColor: "transparent"
+                    strokeColor: pet.tone
+                    strokeWidth: 1.4
+                    capStyle: ShapePath.RoundCap
+                    strokeStyle: pet.claude === "work" ? ShapePath.DashLine : ShapePath.SolidLine
+                    dashPattern: [4, 3.5]
+                    dashOffset: pet.march
+                    PathSvg { path: "M 0.7 0 L 0.7 17 A 16.3 16.3 0 0 0 17 33.3 L 53 33.3 A 16.3 16.3 0 0 0 69.3 17 L 69.3 0" }
+                }
+            }
             NotchIdle {
                 id: petFace
                 anchors.fill: parent
@@ -699,7 +744,8 @@ PanelWindow {
                 anchors.bottomMargin: 3
                 unit: 0.46
                 showText: false
-                mood: "vibe"
+                calm: true
+                mood: pet.claude || "vibe"
                 levels: bars.levels
                 albumTint: AlbumColor.accent
                 awake: pet.out
@@ -825,7 +871,7 @@ PanelWindow {
     Row { // What else is running
         id: bubbles
         anchors.left: shape.right
-        anchors.leftMargin: shoulder.size + 4
+        anchors.leftMargin: shoulder.size + 4 + Math.max(0, pet.gap + pet.width) // After the pet when it is out
         y: 3
         spacing: 5
         opacity: root.open || root.fullscreen ? 0 : 1
