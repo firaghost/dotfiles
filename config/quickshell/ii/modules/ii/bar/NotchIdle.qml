@@ -42,15 +42,6 @@ Item {
     property int beats: 0
     property real danceLook: 0 // Where the eyes glance on the beat: left, right, left...
     property real flick: 0 // Lids flicking up on the beat (eyebrows)
-    function noteOut() { // A music note floats up from the face
-        for (let i = 0; i < notes.count; i++) {
-            const n = notes.itemAt(i);
-            if (n && !n.busy) {
-                n.launch();
-                return;
-            }
-        }
-    }
     readonly property string vibeStyle: energy < 0.24 ? "chill" : energy > 0.46 ? "hype" : "groove"
     onLevelsChanged: {
         if (mood !== "vibe" || !levels.length) return;
@@ -65,7 +56,6 @@ Item {
             const chill = vibeStyle === "chill";
             if (!chill || beats % 2 === 0) danceLook = chill ? (danceLook > 0 ? -0.4 : 0.4) : (beats % 2 ? 0.75 : -0.75);
             if (!chill) flicking.restart();
-            if (Math.random() < ({ chill: 0.12, groove: 0.25, hype: 0.4 })[vibeStyle]) noteOut();
             if (mean > 0.8 && energy < 0.55 && quirk === "") react("drop", 2200); // The drop: star eyes
             if (++beats % 4 === 0 && Math.random() < 0.35 && quirk === "") blink.restart(); // On the downbeat
         }
@@ -301,37 +291,6 @@ Item {
         id: settle
         interval: 700
         onTriggered: petting.turns = 0
-    }
-
-    Repeater { // Music notes floating up in the album's colour
-        id: notes
-        model: 4
-        Text {
-            id: note
-            property bool busy: false
-            visible: busy
-            text: Math.random() < 0.5 ? "♪" : "♫"
-            color: Qt.lighter(root.albumTint, 1.3)
-            font.pixelSize: Math.max(8, 15 * root.unit)
-            function launch() {
-                busy = true;
-                text = Math.random() < 0.5 ? "♪" : "♫";
-                x = root.width * (0.15 + Math.random() * 0.7);
-                rise.restart();
-            }
-            ParallelAnimation {
-                id: rise
-                NumberAnimation { target: note; property: "y"; from: root.height * 0.55; to: -note.height * 0.4; duration: 1300; easing.type: Easing.OutSine }
-                NumberAnimation { target: note; property: "x"; to: note.x + (Math.random() - 0.5) * 14 * root.unit; duration: 1300; easing.type: Easing.InOutSine }
-                NumberAnimation { target: note; property: "rotation"; from: -15; to: 15; duration: 1300 }
-                SequentialAnimation {
-                    NumberAnimation { target: note; property: "opacity"; from: 0; to: 0.95; duration: 200 }
-                    PauseAnimation { duration: 600 }
-                    NumberAnimation { target: note; property: "opacity"; to: 0; duration: 500 }
-                }
-                onFinished: note.busy = false
-            }
-        }
     }
 
     Item { // Moves as a whole: hops, shakes, pops

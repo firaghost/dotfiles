@@ -6,6 +6,7 @@ import qs.modules.common.functions
 import qs.modules.common.widgets
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Shapes
 import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Services.SystemTray
@@ -110,6 +111,9 @@ PanelWindow {
         }
         Region {
             item: droplet
+        }
+        Region {
+            item: pet
         }
     }
 
@@ -613,6 +617,97 @@ PanelWindow {
                 root.mediaPeek = false;
                 afterClose.action = action;
                 afterClose.restart();
+            }
+        }
+    }
+
+    // The pet: while music plays, the eyes split off the notch like a drop of liquid and vibe beside it
+    Item {
+        id: pet
+        readonly property bool out: MprisController.isPlaying && root.main === "music" && !root.open && !root.fullscreen && !GlobalStates.screenLocked
+        readonly property real snap: 18 // The liquid neck breaks at this gap
+        property bool snapped: false // The neck stays broken until it merges back
+        property real gap: -width // From the notch's right edge; below 0 it is tucked behind the notch
+        x: shape.x + shape.width + gap
+        z: -1 // Under the notch, so it hides behind it when tucked
+        width: 70
+        height: root.closedHeight
+        visible: gap > -width + 1
+        onOutChanged: out ? splitOut.restart() : mergeIn.restart()
+        Component.onCompleted: if (out) splitOut.restart()
+
+        SequentialAnimation {
+            id: splitOut
+            ScriptAction { script: { mergeIn.stop(); pet.snapped = false; } }
+            NumberAnimation { target: pet; property: "gap"; to: pet.snap + 6; duration: 560; easing.type: Easing.InOutCubic } // Pulls the neck thin until it snaps
+            PropertyAction { target: pet; property: "snapped"; value: true }
+            ParallelAnimation {
+                NumberAnimation { target: pet; property: "gap"; to: 10; duration: 460; easing.type: Easing.OutBack; easing.overshoot: 3 }
+                SequentialAnimation { // Wobbles free
+                    NumberAnimation { target: jelly; property: "xScale"; to: 0.82; duration: 90; easing.type: Easing.OutQuad }
+                    NumberAnimation { target: jelly; property: "xScale"; to: 1; duration: 700; easing.type: Easing.OutElastic; easing.amplitude: 1.2; easing.period: 0.35 }
+                }
+            }
+        }
+        SequentialAnimation {
+            id: mergeIn
+            ScriptAction { script: { splitOut.stop(); pet.snapped = false; } }
+            NumberAnimation { target: pet; property: "gap"; to: -pet.width; duration: 520; easing.type: Easing.InBack; easing.overshoot: 1.6 }
+        }
+        SequentialAnimation { // Poked: squishes and its eyes sparkle
+            id: poked
+            ScriptAction { script: petFace.react("drop", 1600) }
+            NumberAnimation { target: jelly; property: "xScale"; to: 1.18; duration: 90; easing.type: Easing.OutQuad }
+            NumberAnimation { target: jelly; property: "xScale"; to: 1; duration: 600; easing.type: Easing.OutElastic; easing.amplitude: 1.2; easing.period: 0.35 }
+        }
+
+        Shape { // The liquid neck to the notch: thins as it stretches, gone once it snaps
+            id: neck
+            readonly property real thick: root.closedHeight * 0.85
+            readonly property real middle: thick * Math.max(0, 1 - pet.gap / pet.snap) // Thickness halfway along
+            x: -pet.gap - 12
+            width: pet.gap + 24
+            height: thick
+            visible: !pet.snapped && pet.gap > -8 && pet.gap < pet.snap
+            preferredRendererType: Shape.CurveRenderer
+            ShapePath {
+                strokeWidth: -1
+                fillColor: Appearance.colors.colNotch
+                startX: 0; startY: 0
+                PathLine { x: neck.width; y: 0 }
+                PathLine { x: neck.width; y: neck.thick }
+                PathQuad { x: 0; y: neck.thick; controlX: neck.width / 2; controlY: 2 * neck.middle - neck.thick }
+            }
+        }
+        Rectangle {
+            id: body
+            anchors.fill: parent
+            color: Appearance.colors.colNotch
+            bottomLeftRadius: height / 2
+            bottomRightRadius: height / 2
+            transform: Scale {
+                id: jelly
+                origin.x: 0
+                origin.y: 0
+                yScale: 1 + (1 - xScale) * 0.5
+            }
+            NotchIdle {
+                id: petFace
+                anchors.fill: parent
+                anchors.leftMargin: 5
+                anchors.rightMargin: 5
+                anchors.bottomMargin: 3
+                unit: 0.46
+                showText: false
+                mood: "vibe"
+                levels: bars.levels
+                albumTint: AlbumColor.accent
+                awake: pet.out
+            }
+            MouseArea {
+                anchors.fill: parent
+                cursorShape: Qt.PointingHandCursor
+                onClicked: poked.restart()
             }
         }
     }
