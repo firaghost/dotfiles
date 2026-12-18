@@ -7,6 +7,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import Quickshell.Services.Notifications
+import Quickshell.Wayland
 
 /**
  * Provides extra features not in Quickshell.Services.Notifications:
@@ -194,6 +195,18 @@ Singleton {
     signal discard(id: int);
     signal discardAll();
     signal timeout(id: var);
+
+    // A notification brought back from disk (after a restart) has lost its app, so the app can no longer
+    // withdraw it when you read it there. Switching to the app's window counts as reading those
+    Connections {
+        target: ToplevelManager
+        function onActiveToplevelChanged() {
+            const app = (ToplevelManager.activeToplevel?.appId ?? "").toLowerCase();
+            if (app === "") return;
+            root.list.filter(notif => notif.notification === null && [notif.desktopEntry, notif.appName].some(name => name.toLowerCase() === app))
+                .forEach(notif => root.discardNotification(notif.notificationId));
+        }
+    }
 
 	NotificationServer {
         id: notifServer
