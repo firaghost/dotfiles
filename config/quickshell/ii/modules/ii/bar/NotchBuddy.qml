@@ -15,6 +15,11 @@ Item {
     implicitHeight: (detail ? chatView.implicitHeight : listView.implicitHeight) + 12
     clip: true
     readonly property bool shown: visible && (GlobalStates.mediaControlsOpen || Buddy.request !== null)
+    Binding {
+        target: Buddy
+        property: "watching"
+        value: root.shown
+    }
     property bool detail: false
 
     readonly property var request: Buddy.request

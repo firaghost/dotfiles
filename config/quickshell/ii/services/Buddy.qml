@@ -99,22 +99,22 @@ Singleton {
             break;
         }
         sessions = all;
-        if (e.session === target && ["UserPromptSubmit", "Stop", "StopFailure"].includes(e.event)) mirror.restart();
+        if (e.session === target && watching && !mirror.running) mirror.start(); // Throttled, not postponed: busy chats still update
     }
 
     // Reads the picked chat's transcript, so the notch shows the same conversation as the chat itself
+    // Only read while the page is on screen: starting a program stalls the shell for a frame,
+    // so it never runs mid-animation (the timer waits out the notch opening) nor while closed
+    property bool watching: false
+    onWatchingChanged: if (watching) mirror.restart()
     onTargetChanged: {
         feed = [];
-        mirror.stop();
-        if (chat?.transcript) {
-            reader.running = false;
-            reader.running = true; // At once: only hook events need to wait for the transcript
-        }
+        mirror.restart();
     }
     Timer {
         id: mirror
-        interval: 400 // Claude Code writes the transcript just after the hook runs
-        onTriggered: if (root.chat?.transcript) {
+        interval: 400 // Also lets Claude Code finish writing the transcript after a hook
+        onTriggered: if (root.watching && root.chat?.transcript) {
             reader.running = false;
             reader.running = true;
         }

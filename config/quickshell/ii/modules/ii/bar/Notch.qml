@@ -32,7 +32,7 @@ PanelWindow {
         Privacy.micActive ? "mic" : "",
         Buddy.active ? "buddy" : ""
     ].filter(activity => activity !== "" && activity !== main)
-    readonly property real closedWidth: main === "buddy" ? 400 : main === "focus" ? 300 : main === "recording" ? 210 : main !== "music" ? 185 : Lyrics.available ? Math.min(480, (barScreen?.width ?? 1920) / 4) : 340
+    readonly property real closedWidth: main === "buddy" ? 400 : main === "focus" ? 300 : main === "recording" ? 210 : main !== "music" ? 185 : Math.min(480, (barScreen?.width ?? 1920) / 4) // One width with or without lyrics: looking them up must not stretch it on every song
     readonly property real maxWidth: 700
 
     property bool mediaPeek: false // By hovering; a click keeps it open
@@ -131,22 +131,26 @@ PanelWindow {
         readonly property real bulge: hover.hovered && !root.open ? 1 : 0 // Swells a little under the pointer
         readonly property real targetWidth: (root.showMedia ? root.maxWidth : root.showNotifications ? 500 : root.showHud ? 420 : root.closedWidth) + bulge * 10
         readonly property real targetHeight: (root.open ? sections.implicitHeight + 18 : root.fullscreen ? 0 : root.closedHeight) + bulge * 3
+        // The open width, kept while closing so the page does not reflow as it goes
+        property real openWidth: root.maxWidth
+        onTargetWidthChanged: if (root.open) openWidth = targetWidth
         anchors.horizontalCenter: parent.horizontalCenter
         // Apple-style springs (boring.notch's values): a soft settle opening, no bounce closing
         NotchSpring {
             id: wide
             target: shape.targetWidth
-            response: root.open ? 0.42 : 0.45
-            dampingFraction: root.open ? 0.8 : 1
+            response: root.open ? 0.4 : 0.34
+            dampingFraction: root.open ? 0.86 : 1
         }
         NotchSpring {
             id: tall
             target: shape.targetHeight
-            response: root.open ? 0.42 : 0.45
-            dampingFraction: root.open ? 0.8 : 1
+            response: root.open ? 0.4 : 0.34
+            dampingFraction: root.open ? 0.86 : 1
         }
-        width: wide.value
-        height: tall.value
+        // Whole pixels: fractional sizes make the edges and the text shimmer as they move
+        width: Math.round(wide.value)
+        height: Math.round(tall.value)
         clip: true
         color: Appearance.colors.colNotch
         bottomLeftRadius: Math.min(24, 14 + Math.max(0, height - root.closedHeight) / 4)
@@ -388,7 +392,7 @@ PanelWindow {
                 visible: MprisController.isPlaying
                 Layout.preferredHeight: 14
                 color: AlbumColor.accent
-                playing: (root.player?.isPlaying ?? false) && !root.open && root.main === "music" && !GlobalStates.screenLocked // Covered while locked: the lock screen has its own
+                playing: (root.player?.isPlaying ?? false) && !GlobalStates.screenLocked // Kept running while open: starting it again on every close stalls the animation // Covered while locked: the lock screen has its own
             }
         }
 
@@ -416,7 +420,11 @@ PanelWindow {
             id: sections
             anchors.horizontalCenter: parent.horizontalCenter
             y: 8
-            width: shape.targetWidth - 28
+            width: shape.openWidth - 28
+            readonly property bool closing: !root.open
+            // Content grows and shrinks with the shape, as one piece: never an empty box, never a pop
+            scale: Math.min(1, Math.max(0.6, shape.width / shape.openWidth))
+            transformOrigin: Item.Top
 
             Section {
                 shown: root.showHud
@@ -858,38 +866,14 @@ PanelWindow {
         property alias sourceComponent: loader.sourceComponent
         width: parent?.width ?? 0
         implicitHeight: shown ? loader.implicitHeight + 4 : 0
-        height: implicitHeight
-        // Content follows the shape: in just behind it as it grows, and out as it shrinks, never
-        // scaled (scaled text blurs) and never gone before the shape is
-        property bool showing: false
-        onShownChanged: {
-            if (shown) {
-                lag.restart();
-            } else {
-                lag.stop();
-                showing = false;
-            }
-        }
-        Component.onCompleted: showing = shown
-        Timer {
-            id: lag
-            interval: 50
-            onTriggered: section.showing = true
-        }
-        opacity: showing ? 1 : 0
-        scale: showing ? 1 : 0.94 // Grows out of the notch with it, from the top
-        transformOrigin: Item.Top
+        // While the notch closes it keeps its place, so nothing reflows as it fades
+        height: shown || ((parent?.closing ?? false) && visible) ? loader.implicitHeight + 4 : 0
+        opacity: shown ? 1 : 0
         visible: shown || opacity > 0
         Behavior on opacity {
             NumberAnimation {
-                duration: section.showing ? 350 : 160
-                easing.type: section.showing ? Easing.OutQuint : Easing.InQuad
-            }
-        }
-        Behavior on scale {
-            NumberAnimation {
-                duration: section.showing ? 420 : 160
-                easing.type: section.showing ? Easing.OutQuint : Easing.InQuad
+                duration: section.shown ? 300 : 200
+                easing.type: section.shown ? Easing.OutCubic : Easing.InQuad
             }
         }
         Loader {

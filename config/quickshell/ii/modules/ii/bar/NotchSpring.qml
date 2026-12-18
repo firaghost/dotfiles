@@ -13,28 +13,37 @@ QtObject {
     readonly property bool moving: frames.running
 
     Component.onCompleted: value = target
-    onTargetChanged: frames.running = true
+    onTargetChanged: {
+        // Steps at once, in the same frame as whatever changed the target: waiting for the
+        // next frame (whose first tick also has no elapsed time) shows as a dead frame, a stutter
+        if (!frames.running) step(1 / 60);
+        frames.running = value !== target;
+    }
+
+    function step(seconds: real) {
+        const stiffness = Math.pow(2 * Math.PI / response, 2);
+        const friction = 4 * Math.PI * dampingFraction / response;
+        const dt = Math.min(seconds, 0.05); // A stalled frame must not fling it
+        const steps = Math.ceil(dt / 0.004);
+        const h = dt / steps;
+        let x = value, v = velocity;
+        for (let i = 0; i < steps; i++) {
+            v += (-stiffness * (x - target) - friction * v) * h;
+            x += v * h;
+        }
+        if (Math.abs(x - target) < 0.25 && Math.abs(v) < 3) {
+            x = target;
+            v = 0;
+        }
+        velocity = v;
+        value = x;
+    }
 
     property FrameAnimation frames: FrameAnimation {
         running: false
         onTriggered: {
-            const stiffness = Math.pow(2 * Math.PI / spring.response, 2);
-            const friction = 4 * Math.PI * spring.dampingFraction / spring.response;
-            const dt = Math.min(frameTime, 0.05); // A stalled frame must not fling it
-            const steps = Math.ceil(dt / 0.004);
-            const h = dt / steps;
-            let x = spring.value, v = spring.velocity;
-            for (let i = 0; i < steps; i++) {
-                v += (-stiffness * (x - spring.target) - friction * v) * h;
-                x += v * h;
-            }
-            if (Math.abs(x - spring.target) < 0.25 && Math.abs(v) < 3) {
-                x = spring.target;
-                v = 0;
-                running = false;
-            }
-            spring.velocity = v;
-            spring.value = x;
+            spring.step(frameTime > 0 ? frameTime : 1 / 60);
+            if (spring.value === spring.target) running = false;
         }
     }
 }
