@@ -40,6 +40,17 @@ Item {
     property real lastBeat: 0
     property real beatGap: 520 // ms between beats, measured
     property int beats: 0
+    property real danceLook: 0 // Where the eyes glance on the beat: left, right, left...
+    property real flick: 0 // Lids flicking up on the beat (eyebrows)
+    function noteOut() { // A music note floats up from the face
+        for (let i = 0; i < notes.count; i++) {
+            const n = notes.itemAt(i);
+            if (n && !n.busy) {
+                n.launch();
+                return;
+            }
+        }
+    }
     readonly property string vibeStyle: energy < 0.24 ? "chill" : energy > 0.46 ? "hype" : "groove"
     onLevelsChanged: {
         if (mood !== "vibe" || !levels.length) return;
@@ -50,6 +61,12 @@ Item {
             if (gap < 1100) beatGap = beatGap * 0.8 + gap * 0.2;
             lastBeat = now;
             nod.restart();
+            squash.restart();
+            const chill = vibeStyle === "chill";
+            if (!chill || beats % 2 === 0) danceLook = chill ? (danceLook > 0 ? -0.4 : 0.4) : (beats % 2 ? 0.75 : -0.75);
+            if (!chill) flicking.restart();
+            if (Math.random() < ({ chill: 0.12, groove: 0.25, hype: 0.4 })[vibeStyle]) noteOut();
+            if (mean > 0.8 && energy < 0.55 && quirk === "") react("drop", 2200); // The drop: star eyes
             if (++beats % 4 === 0 && Math.random() < 0.35 && quirk === "") blink.restart(); // On the downbeat
         }
         bassAverage = bassAverage * 0.9 + bass * 0.1;
@@ -111,7 +128,7 @@ Item {
         unquirk.interval = ms;
         unquirk.restart();
     }
-    readonly property real aimX: tracking && !(mood === "shy") ? Math.max(-1, Math.min(1, (cursor.x - centre.x) / 380)) : mood === "shy" ? look * 0.6 : mood === "think" ? 0.55 : mood === "work" || (idle && scene === "code") ? scan * 0.8 : idle && scene === "video" ? 0 : look
+    readonly property real aimX: tracking && !(mood === "shy") ? Math.max(-1, Math.min(1, (cursor.x - centre.x) / 380)) : mood === "shy" ? look * 0.6 : mood === "think" ? 0.55 : mood === "work" || (idle && scene === "code") ? scan * 0.8 : idle && scene === "video" ? 0 : mood === "vibe" ? danceLook : look
     readonly property real aimY: tracking && !(mood === "shy") ? Math.max(-1, Math.min(1, (cursor.y - centre.y) / 320)) : mood === "shy" ? 0.9 : mood === "think" ? -0.35 : sleepy ? 0.3 : idle && scene === "video" ? 0.35 : 0
     Socket {
         id: hypr
@@ -158,7 +175,7 @@ Item {
         if (r < 0.8) return any();
         return `${any()}|${any()}`;
     }
-    readonly property string kind: quirk === "dizzy" ? "spiral" : ({
+    readonly property string kind: quirk === "dizzy" ? "spiral" : quirk === "drop" ? "star" : ({
         work: "sharingan", // Spins while it works
         think: "rinnegan",
         ask: "mangekyo|rinnegan",
@@ -175,7 +192,7 @@ Item {
     readonly property var expression: sleepy ? [0.55, 0, 1, 0.96] : ({
         // Password: eyes shut... mostly. Now and then it peeks at what you type, and snaps shut again
         shy: quirk === "peek" ? [0.62, -4, 1, 1] : [1, 0, 1, 1],
-        vibe: quirk === "feel" ? [0.92, -4, 1, 1] : vibeStyle === "chill" ? [0.44, -3, 1, 1] : vibeStyle === "hype" ? [0, -8, 1.08, 1.08] : [0.26, -5, 1, 1.02],
+        vibe: quirk === "drop" ? [0, -10, 1.15, 1.12] : quirk === "feel" ? [0.92, -4, 1, 1] : vibeStyle === "chill" ? [0.44, -3, 1, 1] : vibeStyle === "hype" ? [0, -8, 1.08, 1.08] : [0.26, -5, 1, 1.02],
         done: [0, -6, 1.1, 1.08], // Bright and wide
         love: [0, -6, 1.12, 1.1],
         work: [0.3, 9, 0.92, 1], // Focused: narrowed, a little fierce
@@ -286,6 +303,37 @@ Item {
         onTriggered: petting.turns = 0
     }
 
+    Repeater { // Music notes floating up in the album's colour
+        id: notes
+        model: 4
+        Text {
+            id: note
+            property bool busy: false
+            visible: busy
+            text: Math.random() < 0.5 ? "♪" : "♫"
+            color: Qt.lighter(root.albumTint, 1.3)
+            font.pixelSize: Math.max(8, 15 * root.unit)
+            function launch() {
+                busy = true;
+                text = Math.random() < 0.5 ? "♪" : "♫";
+                x = root.width * (0.15 + Math.random() * 0.7);
+                rise.restart();
+            }
+            ParallelAnimation {
+                id: rise
+                NumberAnimation { target: note; property: "y"; from: root.height * 0.55; to: -note.height * 0.4; duration: 1300; easing.type: Easing.OutSine }
+                NumberAnimation { target: note; property: "x"; to: note.x + (Math.random() - 0.5) * 14 * root.unit; duration: 1300; easing.type: Easing.InOutSine }
+                NumberAnimation { target: note; property: "rotation"; from: -15; to: 15; duration: 1300 }
+                SequentialAnimation {
+                    NumberAnimation { target: note; property: "opacity"; from: 0; to: 0.95; duration: 200 }
+                    PauseAnimation { duration: 600 }
+                    NumberAnimation { target: note; property: "opacity"; to: 0; duration: 500 }
+                }
+                onFinished: note.busy = false
+            }
+        }
+    }
+
     Item { // Moves as a whole: hops, shakes, pops
         id: body
         property real hop: 0
@@ -304,6 +352,19 @@ Item {
             readonly property real depth: ({ chill: 1.4, groove: 2.6, hype: 4.2 })[root.vibeStyle] * root.unit
             NumberAnimation { target: body; property: "bob"; to: nod.depth; duration: 80; easing.type: Easing.OutQuad }
             NumberAnimation { target: body; property: "bob"; to: 0; duration: Math.max(150, root.beatGap * 0.7); easing.type: Easing.InOutSine }
+        }
+        // Cartoon bounce on the beat: squashes down, springs back
+        property real squashY: 1
+        SequentialAnimation {
+            id: squash
+            readonly property real amount: ({ chill: 0.05, groove: 0.1, hype: 0.15 })[root.vibeStyle]
+            NumberAnimation { target: body; property: "squashY"; to: 1 - squash.amount; duration: 70; easing.type: Easing.OutQuad }
+            NumberAnimation { target: body; property: "squashY"; to: 1; duration: 340; easing.type: Easing.OutBack; easing.overshoot: 3 }
+        }
+        SequentialAnimation {
+            id: flicking
+            NumberAnimation { target: root; property: "flick"; to: 1; duration: 60 }
+            NumberAnimation { target: root; property: "flick"; to: 0; duration: 220; easing.type: Easing.InQuad }
         }
         property real sway: 0 // Side to side every two beats
         SequentialAnimation on sway {
@@ -359,7 +420,13 @@ Item {
             Item {
                 id: head
                 anchors.verticalCenter: parent.verticalCenter
-                scale: body.pop * (1 + 0.03 * breath.level + body.bob / root.unit * 0.018) // Pulses on each beat
+                scale: body.pop * (1 + 0.03 * breath.level + body.bob / root.unit * 0.006)
+                transform: Scale { // Squash and stretch, from the bottom
+                    origin.x: head.width / 2
+                    origin.y: head.height
+                    yScale: body.squashY
+                    xScale: 2 - body.squashY
+                }
                 property real wobble: 0
                 rotation: wobble + body.sway
                 SequentialAnimation on wobble {
@@ -385,7 +452,21 @@ Item {
                             readonly property bool winking: root.quirk === "wink" && index === 1
                             // Thinking: one eye narrower than the other
                             readonly property var shape: winking || (root.quirk === "peekOne" && root.mood === "shy" && index === 0) ? [1, 0, 1, 1] : root.quirk === "peekOne" && root.mood === "shy" ? [0.6, -4, 1, 1] : root.mood === "think" && index === 0 ? [0.36, -10, 0.95, 0.97] : root.expression
-                            property real cover: shape[0]
+                            property real cover: shape[0] * (1 - 0.8 * root.flick)
+                            property real hop: 0 // The eyes take turns popping on the beat
+                            y: -hop
+                            Connections {
+                                target: root
+                                enabled: root.mood === "vibe" && root.vibeStyle !== "chill"
+                                function onBeatsChanged() {
+                                    if (root.beats % 2 === eye.index) popping2.restart();
+                                }
+                            }
+                            SequentialAnimation {
+                                id: popping2
+                                NumberAnimation { target: eye; property: "hop"; to: 2.2 * root.unit; duration: 80; easing.type: Easing.OutQuad }
+                                NumberAnimation { target: eye; property: "hop"; to: 0; duration: 260; easing.type: Easing.OutBounce }
+                            }
                             property real slant: shape[1]
                             property real irisSize: shape[2]
                             property real size: shape[3]
