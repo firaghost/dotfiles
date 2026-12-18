@@ -30,8 +30,7 @@ PanelWindow {
         MprisController.isPlaying ? "music" : "",
         FocusMode.started ? "focus" : "",
         ScreenTools.recording ? "recording" : "",
-        Privacy.micActive ? "mic" : "",
-        Buddy.active && !pet.out ? "buddy" : "" // The pet shows Claude while it is out
+        Privacy.micActive ? "mic" : "" // Claude shows in the pet, not a bubble
     ].filter(activity => activity !== "" && activity !== main)
     readonly property real closedWidth: main === "buddy" ? 400 : main === "focus" ? 300 : main === "recording" ? 210 : main !== "music" ? 185 : musicWidth
     // Sized to the song: snug round a short title, full width once there are lyrics to sing,
@@ -624,7 +623,7 @@ PanelWindow {
     // The pet: while music plays, the eyes split off the notch like a drop of liquid and vibe beside it
     Item {
         id: pet
-        readonly property bool out: MprisController.isPlaying && root.main === "music" && !root.open && !root.fullscreen && !GlobalStates.screenLocked
+        readonly property bool out: (root.main === "music" || (Buddy.active && root.main !== "buddy")) && !root.open && !root.fullscreen && !GlobalStates.screenLocked
         readonly property real snap: 12 // The liquid neck breaks at this gap
         readonly property real rest: 4 // Its gap from the notch once free
         property bool snapped: false // The neck stays broken until it merges back
@@ -716,7 +715,7 @@ PanelWindow {
                 unit: 0.72
                 showText: false
                 calm: true
-                mood: pet.claude || "vibe"
+                mood: pet.claude || (MprisController.isPlaying ? "vibe" : "idle")
                 levels: bars.levels
                 albumTint: AlbumColor.accent
                 awake: pet.out

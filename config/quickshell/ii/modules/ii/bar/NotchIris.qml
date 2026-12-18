@@ -124,7 +124,7 @@ Item {
             model: 3
             Tomoe { required property int index; rotation: index * 120; ring: 14.5 }
         }
-        Disc { r: 5; fill: iris.colors[2] }
+        Disc { r: 5 * iris.dilate; fill: iris.colors[2] }
     }
 
     Item { // Mangekyō: three curved blades sweeping out of the pupil (a pinwheel)
@@ -144,7 +144,7 @@ Item {
                 }
             }
         }
-        Disc { r: 7.5; fill: iris.colors[2] }
+        Disc { r: 7.5 * iris.dilate; fill: iris.colors[2] }
         Disc { r: 3; fill: iris.colors[1] }
     }
 
@@ -163,7 +163,7 @@ Item {
             model: 3
             Tomoe { required property int index; rotation: 60 + index * 120; ring: 19; k: 0.7 }
         }
-        Disc { r: 3.2; fill: iris.colors[2] }
+        Disc { r: 3.2 * iris.dilate; fill: iris.colors[2] }
     }
 
     Item { // Rinnegan: concentric ripples
@@ -173,7 +173,7 @@ Item {
             model: [5.5, 10.5, 15.5, 20.5]
             Disc { required property real modelData; r: modelData; line: iris.colors[2]; lineWidth: 1.4 }
         }
-        Disc { r: 2.4; fill: iris.colors[2] }
+        Disc { r: 2.4 * iris.dilate; fill: iris.colors[2] }
     }
 
     Item { // Sage: the toad's gold eye with a bar pupil
@@ -236,7 +236,7 @@ Item {
         visible: iris.kind === "galaxy"
         Disc { r: 15; fill: "#2A2FD0FF" }
         NotchSpecks { count: 36; inner: 6; outer: 21.5 }
-        Disc { r: 6; fill: iris.colors[2] }
+        Disc { r: 6 * iris.dilate; fill: iris.colors[2] }
         Disc { r: 22.3; line: "#CC030A30"; lineWidth: 2.2 }
     }
 
@@ -304,7 +304,7 @@ Item {
             }
         }
         Disc { r: 7; fill: "#80FFFFFF" }
-        Disc { r: 4; fill: iris.colors[2] }
+        Disc { r: 4 * iris.dilate; fill: iris.colors[2] }
         Disc { r: 22.5; line: "#E6083A70"; lineWidth: 2.4 }
     }
 
@@ -315,7 +315,7 @@ Item {
             model: [6, 10, 14, 18, 21.5]
             Disc { required property real modelData; r: modelData; line: Qt.alpha(iris.colors[2], 0.75); lineWidth: 1.2 }
         }
-        Disc { r: 2.6; fill: iris.colors[2] }
+        Disc { r: 2.6 * iris.dilate; fill: iris.colors[2] }
     }
 
     Item { // Normal: a green eye drawn like a real one: fibres, a gold burst round the pupil, a dark rim
@@ -409,7 +409,7 @@ Item {
             rotation: clockFace.now.getMinutes() * 6
             Rectangle { x: 24.1; y: 7.5; width: 1.8; height: 18.5; radius: 0.9; color: iris.colors[2]; antialiasing: true }
         }
-        Disc { r: 3; fill: iris.colors[2] }
+        Disc { r: 3 * iris.dilate; fill: iris.colors[2] }
     }
 
     Item { // Upper Moon: a demon's eye with its rank written in it (Demon Slayer)
@@ -440,7 +440,7 @@ Item {
                 PathSvg { path: "M 6 14 C 14 15 21 19 25 25 C 29 19 36 15 44 14 C 40 22 33 27 29.5 31 C 28 34 27 37 25 42 C 23 37 22 34 20.5 31 C 17 27 10 22 6 14 Z" }
             }
         }
-        Disc { r: 3; fill: iris.colors[2] }
+        Disc { r: 3 * iris.dilate; fill: iris.colors[2] }
     }
 
     Item { // Sunflower: golden petals round a dark seed head
@@ -465,7 +465,7 @@ Item {
         }
         Disc { r: 10; fill: "#6B3A10" }
         NotchSpecks { count: 12; inner: 2; outer: 9 }
-        Disc { r: 4.5; fill: iris.colors[2] }
+        Disc { r: 4.5 * iris.dilate; fill: iris.colors[2] }
     }
 
     Item { // Flame: fired up, tongues of fire curling round the pupil
@@ -489,6 +489,6 @@ Item {
             }
         }
         Disc { r: 8; fill: "#B3FF5A10" }
-        Disc { r: 4.5; fill: iris.colors[2] }
+        Disc { r: 4.5 * iris.dilate; fill: iris.colors[2] }
     }
 }

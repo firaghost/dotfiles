@@ -177,18 +177,18 @@ Item {
     // the dark (evenings, videos, games), snapping small when the eye opens to light, never quite still
     property bool night: false
     Timer { interval: 60000; running: true; repeat: true; triggeredOnStart: true; onTriggered: { const h = new Date().getHours(); root.night = h >= 20 || h < 6; } }
-    readonly property real pupilMood: ({ love: 1.35, ask: 1.25, done: 1.2, listen: 1.12, shy: 1.1, think: 0.95, work: 0.82, error: 0.7 })[mood]
-        ?? (mood === "vibe" ? ({ love: 1.4, hype: 1.3, fun: 1.25, dreamy: 1.22, enjoy: 1.18, sad: 1.1, chill: 1.08, cry: 1, angry: 0.72 })[feeling] ?? 1.1 : 1)
-    readonly property real pupilLight: (["video", "anime", "game", "music"].includes(scene) ? 1.15 : ["code", "terminal", "reading", "mail", "news", "learning"].includes(scene) ? 0.9 : 1) * (night ? 1.12 : 1)
+    readonly property real pupilMood: ({ love: 1.6, ask: 1.45, done: 1.4, listen: 1.25, shy: 1.15, think: 0.9, work: 0.65, error: 0.55 })[mood]
+        ?? (mood === "vibe" ? ({ love: 1.65, hype: 1.5, fun: 1.4, dreamy: 1.35, enjoy: 1.3, sad: 1.15, chill: 1.1, cry: 1, angry: 0.55 })[feeling] ?? 1.1 : 1)
+    readonly property real pupilLight: (["video", "anime", "game", "music"].includes(scene) ? 1.25 : ["code", "terminal", "reading", "mail", "news", "learning"].includes(scene) ? 0.8 : 1) * (night ? 1.2 : 1)
     property real hippus: 1 // Pupil unrest: a slow, constant drift in size
     Behavior on hippus { NumberAnimation { duration: 1600; easing.type: Easing.InOutSine } }
     property real lightKick: 1 // The light reflex
     property real microX: 0 // Microsaccades: tiny jumps while fixating
     property real microY: 0
-    readonly property real pupilSize: Math.max(0.6, Math.min(1.55, pupilMood * pupilLight * (quirk === "wide" ? 1.3 : watching || curious ? 1.2 : 1))) * hippus * lightKick
+    readonly property real pupilSize: Math.max(0.45, Math.min(1.8, pupilMood * pupilLight * (quirk === "wide" ? 1.5 : watching || curious ? 1.3 : 1))) * hippus * lightKick
     SequentialAnimation {
         id: lightReflex
-        NumberAnimation { target: root; property: "lightKick"; to: 0.78; duration: 200; easing.type: Easing.OutQuad }
+        NumberAnimation { target: root; property: "lightKick"; to: 0.6; duration: 200; easing.type: Easing.OutQuad }
         NumberAnimation { target: root; property: "lightKick"; to: 1; duration: 1300; easing.type: Easing.InOutSine }
     }
     onAwakeChanged: if (awake) lightReflex.restart()
@@ -200,7 +200,7 @@ Item {
             interval = 600 + Math.random() * 1400;
             root.microX = (Math.random() - 0.5) * 1.6;
             root.microY = (Math.random() - 0.5) * 1.0;
-            if (Math.random() < 0.6) root.hippus = 0.93 + Math.random() * 0.14;
+            if (Math.random() < 0.6) root.hippus = 0.9 + Math.random() * 0.2;
         }
     }
     // The music pet glances at each new page for a few seconds, then goes back to the song.
