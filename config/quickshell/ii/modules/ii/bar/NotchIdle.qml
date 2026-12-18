@@ -30,7 +30,28 @@ Item {
     property color accent: Buddy.accent
     property color backdrop: Appearance.colors.colNotch // What it sits on: lids and outline are drawn in it
     property string quirk: "" // A passing expression: wink, squint, wide, dizzy, bored, feel, peek, peekOne
-    property real beat: 0 // 0-1, the bass right now: with mood "vibe" it grooves to it
+    // Music (mood "vibe"): cava's levels (bass first, 0-1000). It finds the beats and the tempo in them,
+    // nods once per beat and sways every two, and reads the song's energy to match its vibe:
+    // chill (heavy lids, eyes often closed, small nods), groove, or hype (wide eyes, big bounces)
+    property var levels: []
+    property color albumTint: "#FF6EB4" // The album art's colour: its eyes take it
+    property real energy: 0.3
+    property real bassAverage: 0
+    property real lastBeat: 0
+    property real beatGap: 520 // ms between beats, measured
+    readonly property string vibeStyle: energy < 0.24 ? "chill" : energy > 0.46 ? "hype" : "groove"
+    onLevelsChanged: {
+        if (mood !== "vibe" || !levels.length) return;
+        const bass = Math.min(1, levels[0] / 900), mean = Math.min(1, levels.reduce((a, b) => a + b, 0) / levels.length / 900);
+        energy = energy * 0.985 + mean * 0.015;
+        const now = Date.now(), gap = now - lastBeat;
+        if (bass > bassAverage * 1.3 + 0.07 && gap > 250) {
+            if (gap < 1100) beatGap = beatGap * 0.8 + gap * 0.2;
+            lastBeat = now;
+            nod.restart();
+        }
+        bassAverage = bassAverage * 0.9 + bass * 0.1;
+    }
 
     // What you are doing, from the focused window: it watches videos with you, reads code with you...
     readonly property string scene: {
@@ -144,7 +165,7 @@ Item {
         love: "star",
         error: "rinneSharingan"
         // vibe: whatever it has transformed into, else its usual eyes
-    })[mood] ?? (idleKind !== "normal" ? idleKind : idle ? sceneKind : "normal")
+    })[mood] ?? (idleKind !== "normal" ? idleKind : idle ? sceneKind : mood === "vibe" ? "album" : "normal")
 
     // The expression, from the mood: [upper lid 0-1, lid slant (deg, + = angry), iris size, eye size]
     // and a face for the closed-eye ones: happy ^ ^, squeeze > <, sleep —
@@ -152,7 +173,7 @@ Item {
     readonly property var expression: sleepy ? [0.55, 0, 1, 0.96] : ({
         // Password: eyes shut... mostly. Now and then it peeks at what you type, and snaps shut again
         shy: quirk === "peek" ? [0.62, -4, 1, 1] : [1, 0, 1, 1],
-        vibe: quirk === "feel" ? [0.9, -4, 1, 1] : [0.3, -5, 1, 1], // Blissed out, nodding along
+        vibe: quirk === "feel" ? [0.92, -4, 1, 1] : vibeStyle === "chill" ? [0.44, -3, 1, 1] : vibeStyle === "hype" ? [0, -8, 1.08, 1.08] : [0.26, -5, 1, 1.02],
         done: [0, -6, 1.1, 1.08], // Bright and wide
         love: [0, -6, 1.12, 1.1],
         work: [0.3, 9, 0.92, 1], // Focused: narrowed, a little fierce
@@ -172,8 +193,8 @@ Item {
             if (root.quirk !== "dizzy") blink.restart();
             if (root.idle && !root.watching && root.quirk === "" && Math.random() < 0.18)
                 root.react(["wink", "squint", "wide"][Math.floor(Math.random() * 3)], 1400);
-            if (root.mood === "vibe" && root.quirk === "" && Math.random() < 0.3)
-                root.react(Math.random() < 0.6 ? "feel" : "wink", 1800); // Eyes closed, feeling it
+            if (root.mood === "vibe" && root.quirk === "" && Math.random() < ({ chill: 0.5, groove: 0.25, hype: 0.08 })[root.vibeStyle])
+                root.react(Math.random() < 0.75 ? "feel" : "wink", root.vibeStyle === "chill" ? 2600 : 1500); // Eyes closed, feeling it
         }
     }
     Timer { // Password: sneaks a peek, one eye or both, then shuts them fast
@@ -272,10 +293,23 @@ Item {
         height: face.height
         anchors.centerIn: parent
         anchors.horizontalCenterOffset: shake
-        anchors.verticalCenterOffset: hop - (root.mood === "vibe" ? groove : 0)
-        // Nods to the bass
-        property real groove: root.beat * 3.5 * root.unit
-        Behavior on groove { NumberAnimation { duration: 70 } }
+        anchors.verticalCenterOffset: hop + bob
+        property real bob: 0 // Nods on each beat
+        SequentialAnimation {
+            id: nod
+            readonly property real depth: ({ chill: 1.4, groove: 2.6, hype: 4.2 })[root.vibeStyle] * root.unit
+            NumberAnimation { target: body; property: "bob"; to: nod.depth; duration: 80; easing.type: Easing.OutQuad }
+            NumberAnimation { target: body; property: "bob"; to: 0; duration: Math.max(150, root.beatGap * 0.7); easing.type: Easing.InOutSine }
+        }
+        property real sway: 0 // Side to side every two beats
+        SequentialAnimation on sway {
+            running: root.awake && root.mood === "vibe"
+            loops: Animation.Infinite
+            NumberAnimation { to: root.vibeStyle === "hype" ? 2.5 : 4; duration: root.beatGap; easing.type: Easing.InOutSine }
+            NumberAnimation { to: root.vibeStyle === "hype" ? -2.5 : -4; duration: root.beatGap * 2; easing.type: Easing.InOutSine }
+            NumberAnimation { to: 0; duration: root.beatGap; easing.type: Easing.InOutSine }
+            onRunningChanged: if (!running) body.sway = 0
+        }
 
         QtObject {
             id: breath
@@ -321,9 +355,9 @@ Item {
             Item {
                 id: head
                 anchors.verticalCenter: parent.verticalCenter
-                scale: body.pop * (1 + 0.03 * breath.level + (root.mood === "vibe" ? body.groove / root.unit * 0.025 : 0))
+                scale: body.pop * (1 + 0.03 * breath.level + body.bob / root.unit * 0.012)
                 property real wobble: 0
-                rotation: wobble
+                rotation: wobble + body.sway
                 SequentialAnimation on wobble {
                     running: root.quirk === "dizzy"
                     loops: Animation.Infinite
@@ -475,6 +509,7 @@ Item {
                                     NotchIris { // A tall oval, its top under the lid
                                         id: pupil
                                         kind: eye.shown
+                                        tint: root.albumTint
                                         x: 51 - 25 + art.lookX
                                         y: 36 - 25 + art.lookY
                                         scale: 1.08 * eye.morph * eye.irisSize

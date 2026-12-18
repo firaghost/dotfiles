@@ -6,6 +6,7 @@ import QtQuick.Shapes
 Item {
     id: iris
     property string kind: "sharingan"
+    property color tint: "#FF6EB4" // For "album": the eye takes the album art's colour
     implicitWidth: 50
     implicitHeight: 50
     width: 50
@@ -28,6 +29,7 @@ Item {
         crystal: ["#9FF0FF", "#2B44C9", "#FFFFFF"],
         sixEyes: ["#D2FAFF", "#1D8CE6", "#04203A"],
         ringed: ["#FFD966", "#D9651A", "#5A1E00"],
+        album: [Qt.lighter(tint, 1.6), tint, Qt.darker(tint, 3.2)],
         normal: ["#8FD49A", "#2E8A58", "#050A07"] // Green, the rarest eye colour (about 2% of people)
     })
     readonly property var colors: palettes[kind] ?? palettes.sharingan
@@ -308,7 +310,7 @@ Item {
 
     Item { // Normal: a green eye drawn like a real one: fibres, a gold burst round the pupil, a dark rim
         anchors.fill: parent
-        visible: iris.kind === "normal"
+        visible: iris.kind === "normal" || iris.kind === "album"
         Repeater { // Iris fibres, radiating out
             model: 30
             Item {
@@ -326,7 +328,7 @@ Item {
                 }
             }
         }
-        Disc { r: 11.5; fill: "#B8E0A43A" } // Central heterochromia: gold round the pupil
+        Disc { r: 11.5; fill: iris.kind === "album" ? Qt.alpha(Qt.lighter(iris.tint, 1.9), 0.6) : "#B8E0A43A" } // A burst round the pupil: gold on the green eye
         Disc { r: 22.5; line: "#E6082A1A"; lineWidth: 2.6 } // Limbal ring
         Disc { r: 7.2; fill: iris.colors[2] }
     }
