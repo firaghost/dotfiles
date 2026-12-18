@@ -34,10 +34,18 @@ Item {
     clip: !big
 
     // Which eye it wears: each mood has its own, and idle it changes now and then
-    // "a|b" is a mixed pair, screen-left eye first: one normal and one Sharingan (Kakashi's),
-    // Sharingan and Rinnegan (Sasuke's), and the like
-    readonly property var idleKinds: ["sharingan", "rinnegan", "mangekyo", "sage", "byakugan", "rinneSharingan", "normal|sharingan", "sharingan|rinnegan", "normal|mangekyo", "byakugan|sharingan"]
-    property string idleKind: "sharingan"
+    // "a|b" gives each eye its own, screen-left first. At rest the eyes are normal; now and then one
+    // activates on its own (one normal, one Sharingan), both do, or each turns to a different one,
+    // and after a few seconds they settle back
+    readonly property var powers: ["sharingan", "mangekyo", "rinneSharingan", "rinnegan", "sage", "byakugan"]
+    property string idleKind: "normal"
+    function pick(): string {
+        const any = () => powers[Math.floor(Math.random() * powers.length)];
+        const r = Math.random();
+        if (r < 0.45) return Math.random() < 0.5 ? `normal|${any()}` : `${any()}|normal`;
+        if (r < 0.8) return any();
+        return `${any()}|${any()}`;
+    }
     readonly property string kind: ({
         work: "sharingan", // Spins while it works
         think: "rinnegan",
@@ -78,15 +86,16 @@ Item {
         interval: 1400
         onTriggered: root.quirk = ""
     }
-    Timer { // Idle, it changes eyes now and then
-        interval: 30000
+    Timer { // Idle: transforms now and then, then settles back to normal
+        interval: 9000
         repeat: true
         running: root.awake && root.idle
         onTriggered: {
-            interval = 20000 + Math.random() * 25000;
-            const others = root.idleKinds.filter(k => k !== root.idleKind);
-            root.idleKind = others[Math.floor(Math.random() * others.length)];
+            const transformed = root.idleKind !== "normal";
+            root.idleKind = transformed ? (Math.random() < 0.75 ? "normal" : root.pick()) : root.pick();
+            interval = root.idleKind === "normal" ? 7000 + Math.random() * 12000 : 4000 + Math.random() * 7000;
         }
+        onRunningChanged: if (!running) root.idleKind = "normal"
     }
     SequentialAnimation on scan { // Reading while it works
         running: root.awake && root.mood === "work"
@@ -122,25 +131,6 @@ Item {
         to: root.spin + 360
         duration: 1300
     }
-    // A new eye arrives the way it does in the anime: a quick turn, and it changes as it spins
-    property string shownKind: kind
-    property real morph: 1
-    property real morphTurn: 0
-    onKindChanged: if (awake) changing.restart(); else shownKind = kind
-    SequentialAnimation {
-        id: changing
-        ParallelAnimation {
-            NumberAnimation { target: root; property: "morph"; to: 0.35; duration: 170; easing.type: Easing.InQuad }
-            NumberAnimation { target: root; property: "morphTurn"; from: 0; to: 180; duration: 170; easing.type: Easing.InQuad }
-        }
-        ScriptAction { script: root.shownKind = root.kind }
-        ParallelAnimation {
-            NumberAnimation { target: root; property: "morph"; to: 1; duration: 420; easing.type: Easing.OutBack; easing.overshoot: 2 }
-            NumberAnimation { target: root; property: "morphTurn"; to: 360; duration: 420; easing.type: Easing.OutCubic }
-        }
-        ScriptAction { script: root.morphTurn = 0 }
-    }
-
     HoverHandler { // Back and forth a few times is a pet
         id: petting
         property real lastX: 0
@@ -254,6 +244,27 @@ Item {
                             height: 60 * 50 * root.unit * 1.1 / 110
                             readonly property string opening: "M 6 40 C 18 12 66 2 96 22 C 86 48 40 60 6 40 Z"
                             readonly property color ink: Qt.lighter(pupil.glow, 1.3)
+                            // Each eye transforms on its own, the way it does in the anime: a quick turn,
+                            // and it changes as it spins. The second eye follows a beat later
+                            readonly property string want: root.kind.split("|")[index] ?? root.kind
+                            property string shown: want
+                            property real morph: 1
+                            property real morphTurn: 0
+                            onWantChanged: if (root.awake && want !== shown) changing.restart(); else shown = want
+                            SequentialAnimation {
+                                id: changing
+                                PauseAnimation { duration: eye.index * 140 }
+                                ParallelAnimation {
+                                    NumberAnimation { target: eye; property: "morph"; to: 0.35; duration: 170; easing.type: Easing.InQuad }
+                                    NumberAnimation { target: eye; property: "morphTurn"; from: 0; to: 180; duration: 170; easing.type: Easing.InQuad }
+                                }
+                                ScriptAction { script: eye.shown = eye.want }
+                                ParallelAnimation {
+                                    NumberAnimation { target: eye; property: "morph"; to: 1; duration: 420; easing.type: Easing.OutBack; easing.overshoot: 2 }
+                                    NumberAnimation { target: eye; property: "morphTurn"; to: 360; duration: 420; easing.type: Easing.OutCubic }
+                                }
+                                ScriptAction { script: eye.morphTurn = 0 }
+                            }
 
                             RectangularShadow { // Glow in the iris's colour
                                 visible: root.big
@@ -292,11 +303,11 @@ Item {
                                     }
                                     NotchIris { // A tall oval, its top under the lid
                                         id: pupil
-                                        kind: root.shownKind.split("|")[eye.index] ?? root.shownKind
+                                        kind: eye.shown
                                         x: 51 - 25 + art.lookX
                                         y: 36 - 25 + art.lookY
-                                        scale: 1.08 * root.morph * eye.irisSize
-                                        rotation: (root.spin + root.morphTurn) * eye.facing
+                                        scale: 1.08 * eye.morph * eye.irisSize
+                                        rotation: ((/haringan|mangekyo/.test(eye.shown) ? root.spin : 0) + eye.morphTurn) * eye.facing
                                         transform: Scale { origin.x: 25; origin.y: 25; yScale: 1.12 }
                                     }
                                     Shape { // The upper lid's shadow on the eye
