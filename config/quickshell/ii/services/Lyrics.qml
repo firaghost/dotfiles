@@ -42,6 +42,12 @@ Singleton {
         onTriggered: if (root.song !== "") root.fetch(root.song, false)
     }
 
+    Timer {
+        id: retry
+        interval: 5000
+        onTriggered: if (root.song !== "" && !root.available) root.fetch(root.song, false)
+    }
+
     function seek(time: real) {
         player.position = time;
         heard = time;
@@ -75,6 +81,7 @@ Singleton {
         const request = new XMLHttpRequest();
         request.onreadystatechange = () => {
             if (request.readyState !== XMLHttpRequest.DONE || song !== root.song) return;
+            if (request.status === 0) return retry.restart(); // Offline: try again, not "no lyrics"
             try {
                 const off = item => Math.abs(item.duration - length);
                 const best = JSON.parse(request.responseText || "[]").filter(item => item.syncedLyrics && off(item) <= 4).sort((a, b) => off(a) - off(b))[0];

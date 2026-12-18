@@ -35,6 +35,11 @@ Singleton {
             download.running = true;
         }
     }
+    Timer {
+        id: retryCover
+        interval: 5000
+        onTriggered: settle.triggered()
+    }
     Component.onCompleted: urlChanged()
     Process {
         id: download
@@ -43,6 +48,7 @@ Singleton {
         onStarted: target = root.file
         onExited: code => {
             if (code === 0 && target === root.file) root.ready = Qt.resolvedUrl(`file://${target}`);
+            else if (target === root.file) retryCover.restart(); // Offline: try again
         }
     }
     ColorQuantizer {
