@@ -14,6 +14,8 @@ Singleton {
     readonly property string url: MprisController.activePlayer?.trackArtUrl ?? ""
     readonly property string file: `${Directories.coverArt}/${Qt.md5(url)}`
     property string ready: "" // Address of the downloaded cover
+    // What to show: the downloaded copy (which retries when offline), never a stale cover from the last song
+    readonly property string cover: /^https?:/.test(url) ? (ready.endsWith(Qt.md5(url)) ? ready : "") : url
     readonly property color accent: {
         let best = null;
         for (const c of quantizer.colors) {

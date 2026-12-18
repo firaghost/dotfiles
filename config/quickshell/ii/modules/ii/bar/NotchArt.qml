@@ -33,7 +33,7 @@ ClippingRectangle {
             id: cover
             anchors.fill: parent
             visible: false
-            source: MprisController.activePlayer?.trackArtUrl ?? ""
+            source: AlbumColor.cover
             fillMode: Image.PreserveAspectCrop
             sourceSize: Qt.size(96, 96)
         }

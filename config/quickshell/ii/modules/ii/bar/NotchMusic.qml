@@ -73,7 +73,7 @@ Column {
                 }
                 StyledImage {
                     anchors.fill: parent
-                    source: root.player?.trackArtUrl ?? ""
+                    source: AlbumColor.cover
                     fillMode: Image.PreserveAspectCrop
                 }
             }
