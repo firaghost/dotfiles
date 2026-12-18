@@ -392,11 +392,10 @@ PanelWindow {
                 iconSize: 17
                 color: Appearance.colors.colSubtext
             }
-            MusicBars { // The visualiser: mirrored, kicks on the beat, album-coloured
+            MusicBars { // The visualiser, album-coloured
                 id: bars
                 visible: MprisController.isPlaying
-                Layout.preferredWidth: implicitWidth
-                Layout.preferredHeight: implicitHeight
+                Layout.preferredHeight: 14
                 color: AlbumColor.accent
                 playing: (root.player?.isPlaying ?? false) && !GlobalStates.screenLocked // Kept running while open: starting it again on every close stalls the animation // Covered while locked: the lock screen has its own
             }

@@ -1,7 +1,7 @@
 [general]
-framerate = 60
+framerate = 30
 autosens = 1
-bars = 6
+bars = 4
 
 [output]
 method = raw
