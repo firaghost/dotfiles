@@ -107,7 +107,7 @@ Item {
         } else if (++still > 400 && idle && quirk === "") {
             quirk = "bored"; // 20 s without the cursor moving
         }
-        if (travel > 7000 && quirk !== "dizzy" && (idle || mood === "work" || mood === "think")) {
+        if (travel > 7000 && quirk !== "dizzy" && !calm && (idle || mood === "work" || mood === "think")) {
             travel = 0;
             react("dizzy", 2800);
         }
