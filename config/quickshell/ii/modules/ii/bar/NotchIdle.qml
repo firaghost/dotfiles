@@ -8,6 +8,7 @@ import QtQuick.Shapes
 import QtQuick.Window
 import Quickshell
 import Quickshell.Io
+import Quickshell.Wayland
 
 // The buddy's face: anime eyes after Naruto's (Sharingan, Rinnegan, Sage...), drawn the way anime eyes
 // are drawn (heavy lash line with a flick, iris tucked under the lid, highlights). Each mood is a real
@@ -28,7 +29,26 @@ Item {
     readonly property bool labelled: showText && !idle && mood !== "love" && Buddy.text !== ""
     property color accent: Buddy.accent
     property color backdrop: Appearance.colors.colNotch // What it sits on: lids and outline are drawn in it
-    property string quirk: "" // A passing idle expression: wink, squint, wide
+    property string quirk: "" // A passing expression: wink, squint, wide, dizzy, bored, feel, peek, peekOne
+    property real beat: 0 // 0-1, the bass right now: with mood "vibe" it grooves to it
+
+    // What you are doing, from the focused window: it watches videos with you, reads code with you...
+    readonly property string scene: {
+        const w = ToplevelManager.activeToplevel, a = (w?.appId ?? "").toLowerCase(), t = (w?.title ?? "").toLowerCase();
+        if (/youtube|netflix|twitch|prime video|crunchyroll|disney\+|anime/.test(t) || /stremio|mpv|vlc|celluloid|haruna/.test(a)) return "video";
+        if (/steam_app|lutris|heroic|minecraft|gamescope|retroarch/.test(a)) return "game";
+        if (/^code|cursor|zed|jetbrains|idea|pycharm|webstorm|neovide|android-studio/.test(a)) return "code";
+        if (/kitty|foot|alacritty|wezterm|ghostty|konsole|terminal/.test(a)) return "terminal";
+        if (/discord|vesktop|telegram|whatsapp|signal|slack|element|teams/.test(a + " " + t)) return "chat";
+        return "";
+    }
+    readonly property string sceneKind: ({ video: "galaxy", game: "sharingan", code: "sixEyes", terminal: "cat" })[scene] ?? "normal"
+    readonly property var sceneLook: ({
+        video: [0, -6, 1.12, 1.08], // Wide and glossy, hooked on the video
+        game: [0.26, 8, 0.95, 1], // Locked in
+        code: [0.2, 4, 0.95, 1], // Reading along
+        terminal: [0.24, 6, 0.95, 1] // Hacker squint
+    })[scene] ?? [0.04, 0, 1, 1]
     // Where the eyes point, -1 to 1: at the pointer when it is over the face, else wherever the mood says
     readonly property bool watching: petting.hovered
     // The eyes always follow the cursor, wherever it is on screen. Hyprland's socket is asked
@@ -68,8 +88,8 @@ Item {
         unquirk.interval = ms;
         unquirk.restart();
     }
-    readonly property real aimX: tracking ? Math.max(-1, Math.min(1, (cursor.x - centre.x) / 380)) : mood === "think" ? 0.55 : mood === "work" ? scan * 0.8 : look
-    readonly property real aimY: tracking ? Math.max(-1, Math.min(1, (cursor.y - centre.y) / 320)) : mood === "think" ? -0.35 : sleepy ? 0.3 : 0
+    readonly property real aimX: tracking && !(mood === "shy") ? Math.max(-1, Math.min(1, (cursor.x - centre.x) / 380)) : mood === "shy" ? look * 0.6 : mood === "think" ? 0.55 : mood === "work" || (idle && scene === "code") ? scan * 0.8 : idle && scene === "video" ? 0 : look
+    readonly property real aimY: tracking && !(mood === "shy") ? Math.max(-1, Math.min(1, (cursor.y - centre.y) / 320)) : mood === "shy" ? 0.9 : mood === "think" ? -0.35 : sleepy ? 0.3 : idle && scene === "video" ? 0.35 : 0
     Socket {
         id: hypr
         path: `${Quickshell.env("XDG_RUNTIME_DIR")}/hypr/${Quickshell.env("HYPRLAND_INSTANCE_SIGNATURE")}/.socket.sock`
@@ -123,13 +143,16 @@ Item {
         done: "star", // Sparkling star eyes, not ^ ^
         love: "star",
         error: "rinneSharingan"
-    })[mood] ?? idleKind
+        // vibe: whatever it has transformed into, else its usual eyes
+    })[mood] ?? (idleKind !== "normal" ? idleKind : idle ? sceneKind : "normal")
 
     // The expression, from the mood: [upper lid 0-1, lid slant (deg, + = angry), iris size, eye size]
     // and a face for the closed-eye ones: happy ^ ^, squeeze > <, sleep —
     readonly property string face: "open" // Closed-eye glyphs (^ ^, > <) are gone: lids close for real
     readonly property var expression: sleepy ? [0.55, 0, 1, 0.96] : ({
-        shy: [1, 0, 1, 1], // Eyes shut while you type a password
+        // Password: eyes shut... mostly. Now and then it peeks at what you type, and snaps shut again
+        shy: quirk === "peek" ? [0.62, -4, 1, 1] : [1, 0, 1, 1],
+        vibe: quirk === "feel" ? [0.9, -4, 1, 1] : [0.3, -5, 1, 1], // Blissed out, nodding along
         done: [0, -6, 1.1, 1.08], // Bright and wide
         love: [0, -6, 1.12, 1.1],
         work: [0.3, 9, 0.92, 1], // Focused: narrowed, a little fierce
@@ -137,7 +160,7 @@ Item {
         ask: [0, -8, 1.12, 1.14], // Wide open: it needs you
         listen: [0, -5, 1.05, 1.06],
         error: [0.36, 14, 0.7, 1] // Angry: slanted lids, pupils shrunk
-    })[mood] ?? (quirk === "dizzy" ? [0.16, -6, 1, 1.03] : quirk === "bored" ? [0.5, -2, 0.95, 1] : quirk === "wide" ? [0, -8, 0.85, 1.12] : quirk === "squint" ? [0.42, 4, 0.95, 1] : watching || curious ? [0, -6, 1.08, 1.08] : [0.04, 0, 1, 1])
+    })[mood] ?? (quirk === "dizzy" ? [0.16, -6, 1, 1.03] : quirk === "bored" ? [0.5, -2, 0.95, 1] : quirk === "wide" ? [0, -8, 0.85, 1.12] : quirk === "squint" ? [0.42, 4, 0.95, 1] : watching || curious ? [0, -6, 1.08, 1.08] : sceneLook)
 
     Timer { // Glances, blinks and the odd idle expression
         interval: 2600
@@ -149,6 +172,19 @@ Item {
             if (root.quirk !== "dizzy") blink.restart();
             if (root.idle && !root.watching && root.quirk === "" && Math.random() < 0.18)
                 root.react(["wink", "squint", "wide"][Math.floor(Math.random() * 3)], 1400);
+            if (root.mood === "vibe" && root.quirk === "" && Math.random() < 0.3)
+                root.react(Math.random() < 0.6 ? "feel" : "wink", 1800); // Eyes closed, feeling it
+        }
+    }
+    Timer { // Password: sneaks a peek, one eye or both, then shuts them fast
+        interval: 1800
+        repeat: true
+        running: root.awake && root.mood === "shy"
+        onTriggered: {
+            interval = 1300 + Math.random() * 2600;
+            if (root.quirk !== "") return;
+            root.look = Math.round(Math.random() * 2 - 1);
+            root.react(Math.random() < 0.55 ? "peekOne" : "peek", 450 + Math.random() * 500);
         }
     }
     Timer {
@@ -159,7 +195,7 @@ Item {
     Timer { // Idle: transforms now and then, then settles back to normal
         interval: 9000
         repeat: true
-        running: root.awake && root.idle
+        running: root.awake && (root.idle || root.mood === "vibe")
         onTriggered: {
             const transformed = root.idleKind !== "normal";
             root.idleKind = transformed ? (Math.random() < 0.75 ? "normal" : root.pick()) : root.pick();
@@ -168,7 +204,7 @@ Item {
         onRunningChanged: if (!running) root.idleKind = "normal"
     }
     SequentialAnimation on scan { // Reading while it works
-        running: root.awake && root.mood === "work"
+        running: root.awake && (root.mood === "work" || (root.idle && root.scene === "code"))
         loops: Animation.Infinite
         NumberAnimation { to: 1; duration: 900; easing.type: Easing.InOutSine }
         NumberAnimation { to: -1; duration: 900; easing.type: Easing.InOutSine }
@@ -236,7 +272,10 @@ Item {
         height: face.height
         anchors.centerIn: parent
         anchors.horizontalCenterOffset: shake
-        anchors.verticalCenterOffset: hop
+        anchors.verticalCenterOffset: hop - (root.mood === "vibe" ? groove : 0)
+        // Nods to the bass
+        property real groove: root.beat * 3.5 * root.unit
+        Behavior on groove { NumberAnimation { duration: 70 } }
 
         QtObject {
             id: breath
@@ -282,7 +321,7 @@ Item {
             Item {
                 id: head
                 anchors.verticalCenter: parent.verticalCenter
-                scale: body.pop * (1 + 0.03 * breath.level)
+                scale: body.pop * (1 + 0.03 * breath.level + (root.mood === "vibe" ? body.groove / root.unit * 0.025 : 0))
                 property real wobble: 0
                 rotation: wobble
                 SequentialAnimation on wobble {
@@ -307,7 +346,7 @@ Item {
                             readonly property real facing: index === 0 ? -1 : 1
                             readonly property bool winking: root.quirk === "wink" && index === 1
                             // Thinking: one eye narrower than the other
-                            readonly property var shape: winking ? [1, 0, 1, 1] : root.mood === "think" && index === 0 ? [0.36, -10, 0.95, 0.97] : root.expression
+                            readonly property var shape: winking || (root.quirk === "peekOne" && root.mood === "shy" && index === 0) ? [1, 0, 1, 1] : root.quirk === "peekOne" && root.mood === "shy" ? [0.6, -4, 1, 1] : root.mood === "think" && index === 0 ? [0.36, -10, 0.95, 0.97] : root.expression
                             property real cover: shape[0]
                             property real slant: shape[1]
                             property real irisSize: shape[2]

@@ -35,7 +35,7 @@ PanelWindow {
     readonly property real closedWidth: main === "buddy" ? 400 : main === "focus" ? 300 : main === "recording" ? 210 : main !== "music" ? 185 : musicWidth
     // Sized to the song: snug round a short title, full width once there are lyrics to sing,
     // and it stays that way for the whole song (only a new title or lyrics arriving change it)
-    readonly property real musicWidth: Lyrics.available ? Math.min(480, (barScreen?.width ?? 1920) / 4) : Math.max(230, Math.min(480, songTitle.implicitWidth + 104))
+    readonly property real musicWidth: Lyrics.available ? Math.min(480, (barScreen?.width ?? 1920) / 4) : Math.max(260, Math.min(480, songTitle.implicitWidth + 164))
     readonly property real maxWidth: 700
 
     property bool mediaPeek: false // By hovering; a click keeps it open
@@ -392,7 +392,18 @@ PanelWindow {
                 iconSize: 17
                 color: Appearance.colors.colSubtext
             }
+            NotchIdle { // A little face grooving to the music, nodding on the bass
+                visible: MprisController.isPlaying
+                Layout.preferredWidth: 56
+                Layout.fillHeight: true
+                unit: 0.46
+                showText: false
+                mood: "vibe"
+                beat: Math.min(1, (bars.levels[0] ?? 0) / 900)
+                awake: visible && !root.open && root.main === "music"
+            }
             MusicBars {
+                id: bars
                 visible: MprisController.isPlaying
                 Layout.preferredHeight: 14
                 color: AlbumColor.accent
