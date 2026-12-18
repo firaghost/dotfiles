@@ -6,6 +6,8 @@ The notch from my Arch Linux desktop, built on Hyprland and the illogical-impuls
 
 ![The open notch: player and synced lyrics](media/player.gif)
 
+<video src="https://github.com/firaghost/dotfiles/raw/main/media/notch-ad.mp4" controls muted width="100%"></video>
+
 [Promo video (1:40)](media/notch-ad.mp4)
 
 ## Closed
