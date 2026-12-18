@@ -35,7 +35,7 @@ PanelWindow {
     readonly property real closedWidth: main === "buddy" ? 400 : main === "focus" ? 300 : main === "recording" ? 210 : main !== "music" ? 185 : musicWidth
     // Sized to the song: snug round a short title, full width once there are lyrics to sing,
     // and it stays that way for the whole song (only a new title or lyrics arriving change it)
-    readonly property real musicWidth: Lyrics.available ? Math.min(520, (barScreen?.width ?? 1920) / 4) : Math.max(300, Math.min(520, songTitle.implicitWidth + 204))
+    readonly property real musicWidth: Lyrics.available ? Math.min(520, (barScreen?.width ?? 1920) / 4) : Math.max(270, Math.min(520, songTitle.implicitWidth + 166))
     readonly property real maxWidth: 700
 
     property bool mediaPeek: false // By hovering; a click keeps it open
@@ -289,6 +289,17 @@ PanelWindow {
                 NumberAnimation { duration: root.open ? 60 : 220 }
             }
             Cover {}
+            NotchIdle { // Beside the cover, listening along: nods on the beat, matches the song's mood
+                visible: MprisController.isPlaying
+                Layout.preferredWidth: 58
+                Layout.fillHeight: true
+                unit: 0.52
+                showText: false
+                mood: "vibe"
+                levels: bars.levels
+                albumTint: AlbumColor.accent
+                awake: visible && !root.open && root.main === "music"
+            }
             Item { // The line being sung, filling as it is sung; between lines, the song
                 id: middle
                 readonly property bool singing: Lyrics.available && Lyrics.line !== ""
@@ -391,17 +402,6 @@ PanelWindow {
                 fill: 1
                 iconSize: 17
                 color: Appearance.colors.colSubtext
-            }
-            NotchIdle { // A little face grooving to the music, nodding on the bass
-                visible: MprisController.isPlaying
-                Layout.preferredWidth: 96
-                Layout.fillHeight: true
-                unit: 0.82
-                showText: false
-                mood: "vibe"
-                levels: bars.levels
-                albumTint: AlbumColor.accent
-                awake: visible && !root.open && root.main === "music"
             }
             MusicBars {
                 id: bars
