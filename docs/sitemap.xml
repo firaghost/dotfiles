@@ -1,2 +1,16 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://firaghost.github.io/hyprland-notch/</loc><lastmod>2026-12-18</lastmod></url></urlset>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:video="http://www.google.com/schemas/sitemap-video/1.1">
+  <url><loc>https://firaghost.github.io/hyprland-notch/</loc><lastmod>2026-12-18</lastmod></url>
+  <url>
+    <loc>https://firaghost.github.io/hyprland-notch/video/</loc>
+    <lastmod>2026-12-18</lastmod>
+    <video:video>
+      <video:thumbnail_loc>https://firaghost.github.io/hyprland-notch/media/og.png</video:thumbnail_loc>
+      <video:title>Hyprland Notch: anime eyes, synced lyrics and a Claude Code buddy</video:title>
+      <video:description>A Dynamic Island style notch for Hyprland and Quickshell. Its eyes react to music, apps and Claude Code, with live synced Spotify lyrics.</video:description>
+      <video:content_loc>https://firaghost.github.io/hyprland-notch/media/notch-ad.mp4</video:content_loc>
+      <video:duration>100</video:duration>
+      <video:publication_date>2026-12-18T19:00:00+03:00</video:publication_date>
+    </video:video>
+  </url>
+</urlset>
