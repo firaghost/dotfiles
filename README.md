@@ -1,59 +1,52 @@
-<div align="center">
+# Notch
 
-# 👀 The notch that looks back
+The notch from my Arch Linux desktop, built on Hyprland and the illogical-impulse (ii) Quickshell shell.
 
-**Animated anime eyes, live lyrics and a Claude Code buddy for your Hyprland notch.**
-Built on Quickshell and the illogical-impulse (ii) shell.
+![The closed notch: lyrics, beat bars and the eyes](media/notch.gif)
 
-![It feels your music](media/music.gif)
+![The open notch: player and synced lyrics](media/player.gif)
 
-**[▶ Watch the full promo video (1:40)](media/notch-ad.mp4)**
+[Promo video (1:40)](media/notch-ad.mp4)
 
-</div>
+## Closed
 
-## What it does
+- Synced lyrics from lrclib, with beat bars and the album's colour.
+- A pair of eyes splits off the notch and sits beside it.
+- A focus timer, screen recording and mic use show as small pills.
 
-### 🎵 It feels your music
-The eyes read the song's lyrics and energy, then chill, vibe, get hyped, tear up at sad lines, fall in love or get angry. Each feeling has its own eye: sunflower, flame, heart, Upper Moon, galaxy and more.
+## Open
 
-### 🤖 It works with Claude Code
-Through Claude Code hooks, the pet shows what Claude is doing: working, thinking, listening, waiting for your answer, done, or broken.
+Player with synced lyrics, Claude Code chats, a file shelf with screen tools, the calendar, system stats and a focus timer.
 
-![It works with Claude Code](media/claude.gif)
+![Pages](media/pages.gif)
 
-### 🪟 It knows what you're on
-Its eyes take the colour of the app you're using (read from the app's icon) and react to the page: friendly in chats, hooked on YouTube, Six Eyes on code, a hacker squint in the terminal, heart eyes for photos. On password, banking and payment pages it looks away.
+## The eyes
 
-![It knows what you're on](media/apps.gif)
+**Music.** They follow the song's lyrics and energy: calm, happy, hyped, sad, crying, in love, angry or dreamy, each with its own eye.
 
-### ✨ It has a personality
-It peeks while you type a password, gets surprised by new messages, winks now and then, gets dizzy when you shake the cursor and gets sleepy after 11 pm.
+![Music](media/music.gif)
 
-![It has a personality](media/personality.gif)
+**Claude Code.** Through Claude Code hooks they show whether Claude is working, thinking, waiting for you, done or stuck.
 
-### 👁️ 21 eyes, with real pupils
-Sharingan, Mangekyō, Rinnegan, Byakugan, Six Eyes, star, galaxy, crystal, cat, heart, clock, flame and more. Every pupil widens with interest and in the dark, narrows when focused or angry, snaps small in new light and never quite sits still.
+![Claude Code](media/claude.gif)
 
-![21 eyes](media/eyes.gif)
-![Real pupils](media/pupils.gif)
+**Apps.** They take the colour of the app's icon and react to the page: chats, video, code, terminal, design, games, shopping, maps and more. On password, banking and payment pages they look away.
 
-### 🎤 Live lyrics, synced to Spotify
-Lyrics scroll in the notch in time with the song (from lrclib), with beat bars and album colours. A pet bubble splits off the notch to vibe along.
+![Apps](media/apps.gif)
 
-![Live lyrics](media/lyrics.gif)
+**Small things.** They peek while you type a password, widen at new messages, wink, get dizzy when you shake the cursor and get sleepy late at night.
 
-### 📂 Open it up
-A full player with synced lyrics, plus pages for Claude, a file shelf and screen tools, today's calendar, system stats and a focus timer.
+![Small things](media/personality.gif)
 
-![Open it up](media/open.gif)
+**21 eye styles,** and pupils that widen in the dark or with interest, narrow when focused and react to light.
 
----
+![Eye styles](media/eyes.gif)
+![Pupils](media/pupils.gif)
 
-## Everything else in this setup
+## Also here
 
-- **Notch:** lyrics and karaoke, beat bars, spring open/close animation, notification drop.
-- **Buddy:** a notch page that mirrors Claude Code chats live (status, questions, plan and command approvals) through Claude Code hooks.
-- **Lock screen** redesign, a transparent bar and tray tweaks.
+- Buddy: a notch page that mirrors Claude Code chats live (status, questions, plan and command approvals).
+- Lock screen redesign, a transparent bar and tray tweaks.
 
 ## Restore
 
