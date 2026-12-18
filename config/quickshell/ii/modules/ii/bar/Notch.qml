@@ -634,8 +634,8 @@ PanelWindow {
         SequentialAnimation on breathe {
             running: pet.out && pet.claude === "think"
             loops: Animation.Infinite
-            NumberAnimation { to: 1; duration: 1100; easing.type: Easing.InOutSine }
-            NumberAnimation { to: 0; duration: 1100; easing.type: Easing.InOutSine }
+            NumberAnimation { to: 1; duration: 2200; easing.type: Easing.InOutSine }
+            NumberAnimation { to: 0; duration: 2200; easing.type: Easing.InOutSine }
         }
         property real march: 0 // Working: the dashes march round the rim
         NumberAnimation on march {
@@ -643,14 +643,14 @@ PanelWindow {
             loops: Animation.Infinite
             from: 0
             to: -7.5 // One dash and gap, in line widths
-            duration: 1600
+            duration: 4000
         }
-        // How lit the rim is: the beat while it listens to music, else Claude's state
-        readonly property real lit: claude === "listen" ? 0.25 + 0.75 * Buddy.level : claude === "think" ? 0.3 + 0.6 * breathe : claude ? 0.85 : 0.18 + 0.7 * petFace.pulse
+        // How lit the rim is: off with just music (only the eyes), else a quiet sign of what Claude is doing
+        readonly property real lit: claude === "listen" ? 0.3 + 0.4 * Buddy.level : claude === "think" ? 0.35 + 0.3 * breathe : claude ? 0.6 : 0
         property real gap: -width // From the notch's right edge; below 0 it is tucked behind the notch
         x: shape.x + shape.width + gap
         z: -1 // Under the notch, so it hides behind it when tucked
-        width: 70
+        width: 80
         height: root.closedHeight
         visible: gap > -width + 1
         onOutChanged: out ? splitOut.restart() : mergeIn.restart()
@@ -711,18 +711,11 @@ PanelWindow {
                 origin.y: 0
                 yScale: 1 + (1 - xScale) * 0.5
             }
-            Rectangle { // A soft glow rising from the bottom, in the rim's colour
-                anchors.fill: parent
-                bottomLeftRadius: height / 2
-                bottomRightRadius: height / 2
-                gradient: Gradient {
-                    GradientStop { position: 0.35; color: "transparent" }
-                    GradientStop { position: 1; color: Qt.alpha(pet.tone, 0.2 * pet.lit) }
-                }
-            }
             Shape { // The rim: lit by the beat, or by what Claude is doing
                 anchors.fill: parent
                 opacity: pet.lit
+                visible: opacity > 0
+                Behavior on opacity { NumberAnimation { duration: 400 } }
                 layer.enabled: true // Smooth edges for the dashed line
                 layer.samples: 4
                 ShapePath {
@@ -733,16 +726,21 @@ PanelWindow {
                     strokeStyle: pet.claude === "work" ? ShapePath.DashLine : ShapePath.SolidLine
                     dashPattern: [4, 3.5]
                     dashOffset: pet.march
-                    PathSvg { path: "M 0.7 0 L 0.7 17 A 16.3 16.3 0 0 0 17 33.3 L 53 33.3 A 16.3 16.3 0 0 0 69.3 17 L 69.3 0" }
+                    PathSvg { // Along the sides and round the bottom, just inside the edge
+                        readonly property real w: pet.width - 0.7
+                        readonly property real h: pet.height - 0.7
+                        readonly property real r: pet.height / 2 - 0.7
+                        path: `M 0.7 0 L 0.7 ${h - r} A ${r} ${r} 0 0 0 ${0.7 + r} ${h} L ${w - r} ${h} A ${r} ${r} 0 0 0 ${w} ${h - r} L ${w} 0`
+                    }
                 }
             }
             NotchIdle {
                 id: petFace
                 anchors.fill: parent
-                anchors.leftMargin: 5
-                anchors.rightMargin: 5
-                anchors.bottomMargin: 3
-                unit: 0.46
+                anchors.leftMargin: 4
+                anchors.rightMargin: 4
+                anchors.bottomMargin: 2
+                unit: 0.62
                 showText: false
                 calm: true
                 mood: pet.claude || "vibe"

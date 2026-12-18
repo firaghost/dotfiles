@@ -32,7 +32,7 @@ Item {
     property string quirk: "" // A passing expression: wink, squint, wide, dizzy, bored, feel, peek, peekOne
     // Music (mood "vibe"): cava's levels (bass first, 0-1000). It finds the beats and the tempo in them
     // and reads the song's energy to match its vibe: chill (heavy lids), groove, or hype (wide eyes).
-    // It never bounces: the beat is a pulse of light (pulse), and the eyes glance slowly every few bars
+    // It never bounces: the eyes glance slowly every few bars
     property var levels: []
     property color albumTint: "#FF6EB4" // The album art's colour: its eyes take it
     property real energy: 0.3
@@ -43,12 +43,6 @@ Item {
     property real danceLook: 0 // Where the eyes rest while it listens: drifts every eight beats
     Behavior on danceLook { NumberAnimation { duration: 1400; easing.type: Easing.InOutSine } }
     property bool calm: false // The music pet: no pops, hops or shakes, all day in the corner of the eye
-    property real pulse: 0 // 1 on a beat, fading: for a glow
-    SequentialAnimation {
-        id: glow
-        NumberAnimation { target: root; property: "pulse"; to: 1; duration: 90; easing.type: Easing.OutQuad }
-        NumberAnimation { target: root; property: "pulse"; to: 0; duration: 900; easing.type: Easing.OutCubic }
-    }
     readonly property string vibeStyle: energy < 0.24 ? "chill" : energy > 0.46 ? "hype" : "groove"
     onLevelsChanged: {
         if (mood !== "vibe" || !levels.length) return;
@@ -58,8 +52,7 @@ Item {
         if (bass > bassAverage * 1.3 + 0.07 && gap > 250) {
             if (gap < 1100) beatGap = beatGap * 0.8 + gap * 0.2;
             lastBeat = now;
-            glow.restart();
-            if (mean > 0.8 && energy < 0.55 && quirk === "") react("drop", 2200); // The drop: star eyes
+            if (mean > 0.8 && energy < 0.55 && quirk === "" && !calm) react("drop", 2200); // The drop: star eyes
             if (++beats % 8 === 0) { // Every two bars: a slow glance the other way, and maybe a blink
                 danceLook = danceLook > 0 ? -0.35 : 0.35;
                 if (Math.random() < 0.4 && quirk === "") blink.restart();
@@ -242,8 +235,8 @@ Item {
     SequentialAnimation on scan { // Reading while it works
         running: root.awake && (root.mood === "work" || (root.idle && root.scene === "code"))
         loops: Animation.Infinite
-        NumberAnimation { to: 1; duration: 900; easing.type: Easing.InOutSine }
-        NumberAnimation { to: -1; duration: 900; easing.type: Easing.InOutSine }
+        NumberAnimation { to: 1; duration: root.calm ? 2400 : 900; easing.type: Easing.InOutSine }
+        NumberAnimation { to: -1; duration: root.calm ? 2400 : 900; easing.type: Easing.InOutSine }
     }
 
     // Tomoe click round a third of a turn now and then; while it works they spin
@@ -271,7 +264,7 @@ Item {
         loops: Animation.Infinite
         from: root.spin
         to: root.spin + 360
-        duration: 1300
+        duration: root.calm ? 4500 : 1300
     }
     HoverHandler { // Back and forth a few times is a pet
         id: petting
