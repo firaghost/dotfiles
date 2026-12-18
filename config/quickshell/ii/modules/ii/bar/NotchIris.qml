@@ -30,6 +30,14 @@ Item {
         sixEyes: ["#D2FAFF", "#1D8CE6", "#04203A"],
         ringed: ["#FFD966", "#D9651A", "#5A1E00"],
         album: [Qt.lighter(tint, 1.6), tint, Qt.darker(tint, 3.2)],
+        // From more anime eyes: a heart pupil (in love), Kurumi's clock, an Upper Moon's kanji,
+        // the geass sigil, a sunflower, a fired-up flame
+        heart: ["#FFC2E0", "#E2307E", "#5C0029"],
+        clock: ["#FFE89A", "#D9961A", "#3A2200"],
+        upperMoon: ["#FFE38F", "#E09A1C", "#241400"],
+        geass: ["#FF8FA6", "#C8103C", "#2A0010"],
+        sunflower: ["#FFE066", "#E58A00", "#3B2200"],
+        flame: ["#FFD27A", "#E8420C", "#2A0500"],
         normal: ["#8FD49A", "#2E8A58", "#050A07"] // Green, the rarest eye colour (about 2% of people)
     })
     readonly property var colors: palettes[kind] ?? palettes.sharingan
@@ -339,5 +347,144 @@ Item {
         Disc { r: 13; line: Qt.alpha(iris.colors[2], 0.6); lineWidth: 1 }
         Disc { r: 19; line: Qt.alpha(iris.colors[2], 0.35); lineWidth: 0.8 }
         Disc { r: 3; fill: Qt.alpha(iris.colors[2], 0.5) }
+    }
+
+    Item { // Heart: a heart for a pupil, soft pink glow (in love)
+        anchors.fill: parent
+        visible: iris.kind === "heart"
+        NotchSpecks { count: 14; inner: 12; outer: 21 }
+        Disc { r: 14; fill: "#40FFE6F2" }
+        Shape {
+            anchors.fill: parent
+            preferredRendererType: Shape.CurveRenderer
+            ShapePath {
+                fillColor: iris.colors[2]
+                strokeColor: "#80FFFFFF"
+                strokeWidth: 0.8
+                PathSvg { path: "M 25 35 C 12 27 13 15.5 19.5 14.5 C 22.5 14 24.5 16.5 25 19 C 25.5 16.5 27.5 14 30.5 14.5 C 37 15.5 38 27 25 35 Z" }
+            }
+        }
+        Disc { r: 22.5; line: "#CC5C0029"; lineWidth: 2 }
+    }
+
+    Item { // Clock: Kurumi's golden clock, its hands telling the real time
+        anchors.fill: parent
+        visible: iris.kind === "clock"
+        Repeater {
+            model: 12
+            Item {
+                required property int index
+                anchors.fill: parent
+                rotation: index * 30
+                Rectangle {
+                    x: 25 - width / 2
+                    y: 4.5
+                    width: parent.index % 3 === 0 ? 2.4 : 1.2
+                    height: parent.index % 3 === 0 ? 6 : 4
+                    radius: width / 2
+                    color: iris.colors[2]
+                    antialiasing: true
+                }
+            }
+        }
+        Disc { r: 19.5; line: Qt.alpha(iris.colors[2], 0.6); lineWidth: 0.8 }
+        Item { // Hour hand
+            anchors.fill: parent
+            rotation: (new Date().getHours() % 12) * 30 + new Date().getMinutes() / 2
+            Rectangle { x: 23.6; y: 13; width: 2.8; height: 13; radius: 1.4; color: iris.colors[2]; antialiasing: true }
+        }
+        Item { // Minute hand
+            anchors.fill: parent
+            rotation: new Date().getMinutes() * 6
+            Rectangle { x: 24.1; y: 7.5; width: 1.8; height: 18.5; radius: 0.9; color: iris.colors[2]; antialiasing: true }
+        }
+        Disc { r: 3; fill: iris.colors[2] }
+    }
+
+    Item { // Upper Moon: a demon's eye with its rank written in it (Demon Slayer)
+        anchors.fill: parent
+        visible: iris.kind === "upperMoon"
+        Disc { r: 22.3; line: "#E6241400"; lineWidth: 2.2 }
+        Text {
+            anchors.centerIn: parent
+            text: "参"
+            font.pixelSize: 26
+            font.bold: true
+            color: iris.colors[2]
+        }
+    }
+
+    Item { // Geass: the red bird sigil (Code Geass)
+        anchors.fill: parent
+        visible: iris.kind === "geass"
+        Disc { r: 16; fill: "#26FFFFFF" }
+        Shape {
+            anchors.fill: parent
+            preferredRendererType: Shape.CurveRenderer
+            ShapePath {
+                fillColor: "#FF1F4D"
+                strokeColor: "#FFE0E8"
+                strokeWidth: 0.9
+                joinStyle: ShapePath.RoundJoin
+                PathSvg { path: "M 6 14 C 14 15 21 19 25 25 C 29 19 36 15 44 14 C 40 22 33 27 29.5 31 C 28 34 27 37 25 42 C 23 37 22 34 20.5 31 C 17 27 10 22 6 14 Z" }
+            }
+        }
+        Disc { r: 3; fill: iris.colors[2] }
+    }
+
+    Item { // Sunflower: golden petals round a dark seed head
+        anchors.fill: parent
+        visible: iris.kind === "sunflower"
+        Repeater {
+            model: 16
+            Item {
+                required property int index
+                anchors.fill: parent
+                rotation: index * 22.5
+                Rectangle {
+                    x: 25 - width / 2
+                    y: 3
+                    width: 6
+                    height: 12
+                    radius: 3
+                    color: parent.index % 2 ? "#FFD23F" : "#F5A623"
+                    antialiasing: true
+                }
+            }
+        }
+        Disc { r: 10; fill: "#6B3A10" }
+        NotchSpecks { count: 12; inner: 2; outer: 9 }
+        Disc { r: 4.5; fill: iris.colors[2] }
+    }
+
+    Item { // Flame: fired up, tongues of fire curling round the pupil
+        anchors.fill: parent
+        visible: iris.kind === "flame"
+        Item {
+            anchors.fill: parent
+            RotationAnimation on rotation {
+                running: iris.kind === "flame" && iris.visible
+                loops: Animation.Infinite
+                from: 0
+                to: 360
+                duration: 6000
+            }
+            Repeater {
+                model: 7
+                Shape {
+                    required property int index
+                    anchors.fill: parent
+                    rotation: index * (360 / 7)
+                    preferredRendererType: Shape.CurveRenderer
+                    ShapePath {
+                        fillColor: index % 2 ? "#FFE08A" : "#FF8A1F"
+                        strokeColor: "transparent"
+                        PathSvg { path: "M 25 12.5 C 28 9 30.5 7 30 4.5 C 34 8.5 33.5 13.5 29.5 17 C 27.5 18.5 25 17 25 12.5 Z" }
+                    }
+                }
+            }
+        }
+        Disc { r: 8; fill: "#B3FF5A10" }
+        Disc { r: 4.5; fill: iris.colors[2] }
     }
 }

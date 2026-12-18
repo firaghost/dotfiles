@@ -61,6 +61,70 @@ Item {
         bassAverage = bassAverage * 0.9 + bass * 0.1;
     }
 
+    // Feelings while it listens (mood "vibe"), shown with the eyes alone: lids, lower lids, irises, tears,
+    // sparkle and gaze, never by moving. The lyrics say what the song feels (the whole song for its mood,
+    // the line being sung for a moment), the sound says how strongly; without lyrics the sound alone decides.
+    // Word lists are hand-written; common words that mislead count half
+    readonly property var lexicon: ({
+        sad: ["cry", "crying", "cried", "tears", "tear", "sad", "lonely", "alone", "broken", "hurt", "hurts", "pain", "miss", "missing", "goodbye", "gone", "lost", "empty", "sorry", "depressed", "regret", "heartbreak", "bleed", "numb", "sorrow", "grief", "hopeless", "tired", "die", "dying", "ashamed", "scars", "wrong"],
+        love: ["love", "loved", "loving", "lover", "baby", "babe", "darling", "kiss", "heart", "forever", "sweetheart", "honey", "adore", "mine", "romance", "crush", "hug", "beautiful", "angel", "bae", "cuddle", "together", "always"],
+        joy: ["happy", "joy", "smile", "smiling", "fun", "party", "dance", "dancing", "celebrate", "sunshine", "good", "great", "laugh", "laughing", "vibes", "glow", "blessed", "paradise", "free", "bliss", "cheers", "sun", "summer", "alive", "shine"],
+        hype: ["hype", "energy", "turn", "bang", "drop", "flex", "money", "racks", "bands", "gang", "lets", "go", "fire", "savage", "goat", "wild", "rage", "stack", "lit", "loud", "jump", "up", "run"],
+        angry: ["angry", "mad", "hate", "rage", "fight", "enemy", "beef", "war", "revenge", "betray", "liar", "pissed", "shoot", "threat", "blood", "fake", "lie", "lies", "kill", "break", "leave", "enough", "sick", "done"],
+        chill: ["chill", "calm", "relax", "slow", "easy", "breeze", "night", "drive", "quiet", "peace", "lazy", "float", "smooth", "mellow", "lowkey", "rain", "sunset", "dream", "dreams", "dreamy", "sleep", "soft", "stars", "moon", "ocean"]
+    })
+    readonly property var weak: ["up", "run", "go", "turn", "good", "mine", "always", "night", "slow", "break", "die", "done", "leave", "wrong", "heart", "sun", "stars"]
+    function scoreOf(text: string): var {
+        const words = text.toLowerCase().replace(/[’']/g, "").replace(/[^a-z]+/g, " ").trim().split(" ");
+        const count = {};
+        for (const w of words) count[w] = (count[w] ?? 0) + 1;
+        const score = {};
+        for (const k in lexicon) score[k] = lexicon[k].reduce((n, w) => n + (count[w] ?? 0) * (weak.includes(w) ? 0.5 : 1), 0);
+        return score;
+    }
+    function strongest(score: var, least: real): string {
+        let best = "", most = least;
+        for (const k in score) if (score[k] >= most) { best = k; most = score[k]; }
+        return best;
+    }
+    // The song's mood: words per line over the whole song
+    readonly property string songFeel: {
+        if (!Lyrics.available) return "";
+        const score = scoreOf(Lyrics.lines.map(l => l.text).join(" "));
+        for (const k in score) score[k] /= Lyrics.lines.length;
+        return strongest(score, 0.12);
+    }
+    readonly property string lineFeel: strongest(scoreOf(Lyrics.line), 1.5) // A line that clearly says it
+    property string feeling: "enjoy" // chill, enjoy, fun, hype, sad, cry, love, angry, dreamy
+    property string feelKind: "" // The iris it wears for the feeling ("" = the album's colour)
+    property real feelSince: 0
+    function wanted(): string {
+        const words = lineFeel || songFeel, calmSong = vibeStyle === "chill", loud = vibeStyle === "hype";
+        switch (words) {
+        case "sad": return lineFeel === "sad" || (calmSong && Math.random() < 0.35) ? "cry" : "sad";
+        case "love": return "love";
+        case "joy": return loud ? "fun" : "enjoy";
+        case "hype": return "hype";
+        case "angry": return "angry";
+        case "chill": return Math.random() < 0.3 ? "dreamy" : "chill";
+        }
+        return calmSong ? (Math.random() < 0.25 ? "dreamy" : "chill") : loud ? (Math.random() < 0.5 ? "hype" : "fun") : "enjoy";
+    }
+    Timer { // Feelings change slowly: each one holds a while, a lyric moment a little less
+        interval: 1500
+        repeat: true
+        running: root.awake && root.mood === "vibe"
+        onTriggered: {
+            const want = root.wanted();
+            const hold = ["cry", "chill", "dreamy"].includes(root.feeling) ? 6000 : 3500;
+            if (want === root.feeling || Date.now() - root.feelSince < hold) return;
+            root.feeling = want;
+            root.feelSince = Date.now();
+            const kinds = ({ fun: ["sunflower", "star", "crystal"], hype: ["flame", "flame", "sharingan"], love: ["heart"], angry: ["upperMoon", "sharingan", "geass", "mangekyo"], dreamy: ["galaxy", "crystal", "clock"] })[want];
+            root.feelKind = kinds ? kinds[Math.floor(Math.random() * kinds.length)] : "";
+        }
+    }
+
     // What you are doing, from the focused window: it watches videos with you, reads code with you...
     readonly property string scene: {
         const w = ToplevelManager.activeToplevel, a = (w?.appId ?? "").toLowerCase(), t = (w?.title ?? "").toLowerCase();
@@ -117,8 +181,8 @@ Item {
         unquirk.interval = ms;
         unquirk.restart();
     }
-    readonly property real aimX: tracking && !(mood === "shy") ? Math.max(-1, Math.min(1, (cursor.x - centre.x) / 380)) : mood === "shy" ? look * 0.6 : mood === "think" ? 0.55 : mood === "work" || (idle && scene === "code") ? scan * 0.8 : idle && scene === "video" ? 0 : mood === "vibe" ? danceLook : look
-    readonly property real aimY: tracking && !(mood === "shy") ? Math.max(-1, Math.min(1, (cursor.y - centre.y) / 320)) : mood === "shy" ? 0.9 : mood === "think" ? -0.35 : sleepy ? 0.3 : idle && scene === "video" ? 0.35 : 0
+    readonly property real aimX: tracking && !(mood === "shy") ? Math.max(-1, Math.min(1, (cursor.x - centre.x) / 380)) : mood === "shy" ? look * 0.6 : mood === "think" ? 0.55 : mood === "work" || (idle && scene === "code") ? scan * 0.8 : idle && scene === "video" ? 0 : mood === "vibe" ? (feeling === "dreamy" ? 0.55 : danceLook) : look
+    readonly property real aimY: tracking && !(mood === "shy") ? Math.max(-1, Math.min(1, (cursor.y - centre.y) / 320)) : mood === "shy" ? 0.9 : mood === "think" ? -0.35 : sleepy ? 0.3 : idle && scene === "video" ? 0.35 : mood === "vibe" ? ({ sad: 0.45, cry: 0.5, dreamy: -0.55 })[feeling] ?? 0 : 0
     Socket {
         id: hypr
         path: `${Quickshell.env("XDG_RUNTIME_DIR")}/hypr/${Quickshell.env("HYPRLAND_INSTANCE_SIGNATURE")}/.socket.sock`
@@ -155,7 +219,7 @@ Item {
     // "a|b" gives each eye its own, screen-left first. At rest the eyes are normal; now and then one
     // activates on its own (one normal, one Sharingan), both do, or each turns to a different one,
     // and after a few seconds they settle back
-    readonly property var powers: ["sharingan", "mangekyo", "rinneSharingan", "rinnegan", "sage", "byakugan", "star", "galaxy", "cat", "crystal", "sixEyes", "ringed"]
+    readonly property var powers: ["sharingan", "mangekyo", "rinneSharingan", "rinnegan", "sage", "byakugan", "star", "galaxy", "cat", "crystal", "sixEyes", "ringed", "heart", "clock", "upperMoon", "geass", "sunflower", "flame"]
     property string idleKind: "normal"
     function pick(): string {
         const any = () => powers[Math.floor(Math.random() * powers.length)];
@@ -173,7 +237,7 @@ Item {
         love: "star",
         error: "rinneSharingan"
         // vibe: whatever it has transformed into, else its usual eyes
-    })[mood] ?? (idleKind !== "normal" ? idleKind : idle ? sceneKind : mood === "vibe" ? "album" : "normal")
+    })[mood] ?? (idleKind !== "normal" ? idleKind : idle ? sceneKind : mood === "vibe" ? (feelKind || "album") : "normal")
 
     // The expression, from the mood: [upper lid 0-1, lid slant (deg, + = angry), iris size, eye size]
     // and a face for the closed-eye ones: happy ^ ^, squeeze > <, sleep —
@@ -181,7 +245,18 @@ Item {
     readonly property var expression: sleepy ? [0.55, 0, 1, 0.96] : ({
         // Password: eyes shut... mostly. Now and then it peeks at what you type, and snaps shut again
         shy: quirk === "peek" ? [0.62, -4, 1, 1] : [1, 0, 1, 1],
-        vibe: quirk === "drop" ? [0, -10, 1.15, 1.12] : quirk === "feel" ? [0.92, -4, 1, 1] : vibeStyle === "chill" ? [0.44, -3, 1, 1] : vibeStyle === "hype" ? [0, -8, 1.08, 1.08] : [0.26, -5, 1, 1.02],
+        // vibe: [upper lid, slant, iris, size, lower lid raised (smiling eyes), wet (tears)]
+        vibe: quirk === "drop" ? [0, -10, 1.15, 1.12] : quirk === "feel" ? [1, -4, 1, 1, feeling === "sad" || feeling === "cry" ? 0.1 : 0.62, feeling === "cry" ? 1 : 0] : ({
+            chill: [0.45, -3, 1, 1, 0.2, 0], // Heavy, peaceful lids
+            enjoy: [0.16, -3, 1.04, 1.02, 0.66, 0], // Smiling eyes: the lower lids rise
+            fun: [0.03, -5, 1.1, 1.05, 0.32, 0], // Bright, sparkling
+            hype: [0.02, 7, 1, 1.06, 0, 0], // Fired up, wide and fierce
+            sad: [0.36, -14, 1.06, 1, 0.12, 0.7], // Inner corners up, glossy, looking down
+            cry: [0.58, -18, 1, 0.98, 0.45, 1], // Squeezed, tears falling
+            love: [0.1, -4, 1.06, 1.04, 0.38, 0.25], // Heart eyes and a blush
+            angry: [0.42, 16, 0.72, 1, 0.05, 0], // Narrowed, small pupils
+            dreamy: [0.42, -7, 1, 1, 0.22, 0.3] // Gazing up and away
+        })[feeling] ?? [0.26, -5, 1, 1.02],
         done: [0, -6, 1.1, 1.08], // Bright and wide
         love: [0, -6, 1.12, 1.1],
         work: [0.3, 9, 0.92, 1], // Focused: narrowed, a little fierce
@@ -201,8 +276,13 @@ Item {
             if (root.quirk !== "dizzy") blink.restart();
             if (root.idle && !root.watching && root.quirk === "" && Math.random() < 0.18)
                 root.react(["wink", "squint", "wide"][Math.floor(Math.random() * 3)], 1400);
-            if (root.mood === "vibe" && root.quirk === "" && Math.random() < ({ chill: 0.5, groove: 0.25, hype: 0.08 })[root.vibeStyle])
-                root.react(Math.random() < 0.75 ? "feel" : "wink", root.vibeStyle === "chill" ? 2600 : 1500); // Eyes closed, feeling it
+            if (root.mood === "vibe" && root.quirk === "") { // Closes its eyes to feel it, or winks when it is having fun
+                const feel = ({ chill: 0.5, enjoy: 0.3, love: 0.25, sad: 0.15, dreamy: 0.3 })[root.feeling] ?? 0;
+                const wink = ({ fun: 0.25, hype: 0.06, enjoy: 0.08, love: 0.1 })[root.feeling] ?? 0;
+                const roll = Math.random();
+                if (roll < feel) root.react("feel", ["chill", "dreamy"].includes(root.feeling) ? 2800 : 1800);
+                else if (roll < feel + wink) root.react("wink", 1100);
+            }
         }
     }
     Timer { // Password: sneaks a peek, one eye or both, then shuts them fast
@@ -378,6 +458,11 @@ Item {
                             property real slant: shape[1]
                             property real irisSize: shape[2]
                             property real size: shape[3]
+                            property real lower: shape[4] ?? 0 // Lower lid raised: smiling or squeezed eyes
+                            property real wet: shape[5] ?? 0 // Glossy, then tears
+                            Behavior on lower { NumberAnimation { duration: 450; easing.type: Easing.InOutSine } }
+                            Behavior on wet { NumberAnimation { duration: 1200; easing.type: Easing.InOutSine } } // Tears well up slowly
+                            readonly property bool sparkly: root.mood === "vibe" && ["fun", "love", "enjoy", "hype"].includes(root.feeling)
                             // 1 open, 0 shown as a closed-eye glyph (^, >, —)
                             property real open: root.face === "open" ? 1 : 0
                             Behavior on cover { SpringAnimation { spring: 6; damping: 0.42; epsilon: 0.005 } }
@@ -392,7 +477,7 @@ Item {
                             readonly property color ink: Qt.lighter(pupil.glow, 1.3)
                             // The lid edge: the upper curve when open, the lower one when shut, in between as it closes
                             readonly property var upper: [[6, 40], [18, 12], [66, 2], [96, 22]]
-                            readonly property var shut: [[6, 40], [40, 60], [86, 48], [96, 22]]
+                            readonly property var shut: [[6, 40], [40, 60 - 60 * lower], [86, 48 - 55 * lower], [96, 22]] // Closed over a raised lower lid: a happy arc
                             function edge(k: real): var {
                                 const e = k * k * (3 - 2 * k); // Eased, so the lid speeds up then lands
                                 return upper.map((p, i) => [p[0] + (shut[i][0] - p[0]) * e, p[1] + (shut[i][1] - p[1]) * e]);
@@ -515,6 +600,66 @@ Item {
                                         Rectangle { x: 33; y: 16; width: 15; height: 10; radius: 5; rotation: -18; color: "#F6FFFFFF"; antialiasing: true } // The big shine
                                         Rectangle { x: 50; y: 20; width: 4; height: 4; radius: 2; color: "#E6FFFFFF"; antialiasing: true }
                                         NotchStar { x: 45; y: 22; width: 50; height: 50; scale: 0.36; points: 4; outer: 18; inner: 3; fill: "#DDFFFFFF" } // A sparkle low in the iris
+                                        NotchStar { // Happy eyes sparkle: a big twinkling star in the shine
+                                            x: 14; y: -6; width: 50; height: 50
+                                            points: 4; outer: 18; inner: 2.6; fill: "#F2FFFFFF"
+                                            opacity: eye.sparkly ? 1 : 0
+                                            visible: opacity > 0.01
+                                            Behavior on opacity { NumberAnimation { duration: 400 } }
+                                            SequentialAnimation on scale {
+                                                running: eye.sparkly && root.awake
+                                                loops: Animation.Infinite
+                                                NumberAnimation { from: 0.28; to: 0.46; duration: 700 + eye.index * 130; easing.type: Easing.InOutSine }
+                                                NumberAnimation { to: 0.28; duration: 700 + eye.index * 130; easing.type: Easing.InOutSine }
+                                            }
+                                        }
+                                        Rectangle { // Wet eyes: an extra trembling shine
+                                            x: 26; y: 34; width: 9; height: 5; radius: 2.5; rotation: -12
+                                            color: "#E6FFFFFF"
+                                            antialiasing: true
+                                            visible: eye.wet > 0.05
+                                            opacity: eye.wet * shimmer.level
+                                            QtObject {
+                                                id: shimmer
+                                                property real level: 1
+                                                SequentialAnimation on level {
+                                                    running: eye.wet > 0.05 && root.awake
+                                                    loops: Animation.Infinite
+                                                    NumberAnimation { to: 0.45; duration: 420; easing.type: Easing.InOutSine }
+                                                    NumberAnimation { to: 1; duration: 420; easing.type: Easing.InOutSine }
+                                                }
+                                            }
+                                        }
+                                    }
+                                    Shape { // The lower lid: rises into happy crescents, squeezes up when crying
+                                        anchors.fill: parent
+                                        visible: eye.lower > 0.01
+                                        preferredRendererType: Shape.CurveRenderer
+                                        ShapePath {
+                                            fillColor: root.backdrop
+                                            strokeColor: "transparent"
+                                            PathSvg { path: `M 4 41 C 40 ${61 - 26 * eye.lower} 86 ${49 - 20 * eye.lower} 98 21 L 122 21 L 122 76 L -12 76 L -12 41 Z` }
+                                        }
+                                        ShapePath { // Its edge
+                                            fillColor: "transparent"
+                                            strokeColor: Qt.alpha(eye.ink, Math.min(0.6, eye.lower * 2))
+                                            strokeWidth: 2.4
+                                            capStyle: ShapePath.RoundCap
+                                            PathSvg { path: `M 14 46 C 40 ${60 - 26 * eye.lower} 80 ${49 - 20 * eye.lower} 90 31` }
+                                        }
+                                    }
+                                    Shape { // Tears welling along the lower lid
+                                        anchors.fill: parent
+                                        opacity: eye.wet
+                                        visible: opacity > 0.02
+                                        preferredRendererType: Shape.CurveRenderer
+                                        ShapePath {
+                                            fillColor: "transparent"
+                                            strokeColor: "#D9C7EBFF"
+                                            strokeWidth: 3.2
+                                            capStyle: ShapePath.RoundCap
+                                            PathSvg { path: `M 18 ${46 - 14 * eye.lower} C 40 ${57 - 24 * eye.lower} 70 ${53 - 20 * eye.lower} 86 ${40 - 14 * eye.lower}` }
+                                        }
                                     }
                                     Item { // The upper lid: its edge morphs from the open curve to the closed one
                                         anchors.fill: parent
@@ -592,6 +737,8 @@ Item {
                                 }
                                 Shape { // Lower lashes: a few short ones at the outer half
                                     anchors.fill: parent
+                                    anchors.topMargin: -eye.lower * 14
+                                    anchors.bottomMargin: eye.lower * 14
                                     opacity: (1 - art.k) * 0.85
                                     preferredRendererType: Shape.CurveRenderer
                                     ShapePath {
@@ -621,6 +768,36 @@ Item {
                                         PathSvg { path: root.face === "squeeze" ? "M 84 16 L 26 32 L 84 48" : "M 14 46 C 30 10 80 10 96 46" }
                                     }
                                 }
+                                Repeater { // Crying: tears roll down from under the eye, one after another
+                                    model: 2
+                                    Rectangle {
+                                        id: tear
+                                        required property int index
+                                        x: 26 + index * 18
+                                        width: 11
+                                        height: 15
+                                        radius: 5.5
+                                        color: "#CCB4E0FF"
+                                        antialiasing: true
+                                        opacity: 0
+                                        Rectangle { x: 2.5; y: 3; width: 3.4; height: 4.5; radius: 1.7; color: "#F2FFFFFF" } // Its shine
+                                        SequentialAnimation {
+                                            running: eye.wet > 0.9 && root.awake
+                                            loops: Animation.Infinite
+                                            onRunningChanged: if (!running) tear.opacity = 0
+                                            PauseAnimation { duration: 500 + tear.index * 900 + eye.index * 350 }
+                                            ParallelAnimation {
+                                                NumberAnimation { target: tear; property: "y"; from: 46; to: 78; duration: 1400; easing.type: Easing.InQuad }
+                                                NumberAnimation { target: tear; property: "height"; from: 9; to: 16; duration: 1400 }
+                                                SequentialAnimation {
+                                                    NumberAnimation { target: tear; property: "opacity"; from: 0; to: 1; duration: 350 }
+                                                    PauseAnimation { duration: 600 }
+                                                    NumberAnimation { target: tear; property: "opacity"; to: 0; duration: 450 }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
                                 Rectangle { // Blush when it is happy
                                     x: 52
                                     y: 50
@@ -637,7 +814,7 @@ Item {
                     }
                     SequentialAnimation {
                         id: blink
-                        readonly property bool heavy: root.sleepy || root.quirk === "bored"
+                        readonly property bool heavy: root.sleepy || root.quirk === "bored" || (root.mood === "vibe" && ["sad", "cry", "chill", "dreamy"].includes(root.feeling))
                         property bool twice: false
                         ScriptAction { script: blink.twice = !blink.heavy && Math.random() < 0.22 }
                         NumberAnimation { target: eyes; property: "lid"; to: 0; duration: blink.heavy ? 260 : 75; easing.type: Easing.InQuad }
