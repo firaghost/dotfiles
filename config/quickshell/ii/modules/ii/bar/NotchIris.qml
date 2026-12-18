@@ -6,6 +6,8 @@ import QtQuick.Shapes
 Item {
     id: iris
     property string kind: "sharingan"
+    property real dilate: 1 // The real eye's pupil: wider or narrower, like a living one
+    Behavior on dilate { NumberAnimation { duration: 320; easing.type: Easing.OutCubic } }
     property color tint: "#FF6EB4" // For "album": the eye takes the album art's colour
     implicitWidth: 50
     implicitHeight: 50
@@ -338,7 +340,7 @@ Item {
         }
         Disc { r: 11.5; fill: iris.kind === "album" ? Qt.alpha(Qt.lighter(iris.tint, 1.9), 0.6) : "#B8E0A43A" } // A burst round the pupil: gold on the green eye
         Disc { r: 22.5; line: "#E6082A1A"; lineWidth: 2.6 } // Limbal ring
-        Disc { r: 7.2; fill: iris.colors[2] }
+        Disc { r: 7.2 * iris.dilate; fill: iris.colors[2] }
     }
 
     Item { // Byakugan: pale, almost no pupil

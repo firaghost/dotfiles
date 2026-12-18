@@ -173,6 +173,36 @@ Item {
     // anything else changing (a new tab, a new chat) earns a curious blink
     readonly property string pageTitle: ToplevelManager.activeToplevel?.title ?? ""
     property string lastApp: ""
+    // Real pupils: wider with interest, love and excitement, narrower with focus and anger, wider in
+    // the dark (evenings, videos, games), snapping small when the eye opens to light, never quite still
+    property bool night: false
+    Timer { interval: 60000; running: true; repeat: true; triggeredOnStart: true; onTriggered: { const h = new Date().getHours(); root.night = h >= 20 || h < 6; } }
+    readonly property real pupilMood: ({ love: 1.35, ask: 1.25, done: 1.2, listen: 1.12, shy: 1.1, think: 0.95, work: 0.82, error: 0.7 })[mood]
+        ?? (mood === "vibe" ? ({ love: 1.4, hype: 1.3, fun: 1.25, dreamy: 1.22, enjoy: 1.18, sad: 1.1, chill: 1.08, cry: 1, angry: 0.72 })[feeling] ?? 1.1 : 1)
+    readonly property real pupilLight: (["video", "anime", "game", "music"].includes(scene) ? 1.15 : ["code", "terminal", "reading", "mail", "news", "learning"].includes(scene) ? 0.9 : 1) * (night ? 1.12 : 1)
+    property real hippus: 1 // Pupil unrest: a slow, constant drift in size
+    Behavior on hippus { NumberAnimation { duration: 1600; easing.type: Easing.InOutSine } }
+    property real lightKick: 1 // The light reflex
+    property real microX: 0 // Microsaccades: tiny jumps while fixating
+    property real microY: 0
+    readonly property real pupilSize: Math.max(0.6, Math.min(1.55, pupilMood * pupilLight * (quirk === "wide" ? 1.3 : watching || curious ? 1.2 : 1))) * hippus * lightKick
+    SequentialAnimation {
+        id: lightReflex
+        NumberAnimation { target: root; property: "lightKick"; to: 0.78; duration: 200; easing.type: Easing.OutQuad }
+        NumberAnimation { target: root; property: "lightKick"; to: 1; duration: 1300; easing.type: Easing.InOutSine }
+    }
+    onAwakeChanged: if (awake) lightReflex.restart()
+    Timer {
+        running: root.awake
+        repeat: true
+        interval: 900
+        onTriggered: {
+            interval = 600 + Math.random() * 1400;
+            root.microX = (Math.random() - 0.5) * 1.6;
+            root.microY = (Math.random() - 0.5) * 1.0;
+            if (Math.random() < 0.6) root.hippus = 0.93 + Math.random() * 0.14;
+        }
+    }
     // The music pet glances at each new page for a few seconds, then goes back to the song.
     // On a private page it keeps looking away for as long as you stay there
     property bool peeking: false
@@ -190,6 +220,7 @@ Item {
             peeking = true;
             peekEnd.restart();
         }
+        if (app !== lastApp && awake) lightReflex.restart(); // A new window: new light
         lastApp = app;
         lastCount = count;
     }
@@ -495,6 +526,9 @@ Item {
                 Row {
                     id: eyes
                     property real lid: 1 // Blinks close it
+                    property double shutAt: 0
+                    // Opening after a long close lets light in: the pupils snap small, then ease back
+                    onLidChanged: if (lid < 0.05) shutAt = shutAt || Date.now(); else if (lid > 0.95 && shutAt) { if (Date.now() - shutAt > 200) lightReflex.restart(); shutAt = 0; }
                     spacing: (root.big ? 9 : 5) * root.unit
                     Repeater {
                         model: 2
@@ -620,8 +654,8 @@ Item {
                                 scale: eye.s
                                 // The left eye is the right one mirrored
                                 transform: Scale { origin.x: 55; xScale: eye.facing }
-                                property real lookX: root.aimX * 13 * eye.facing
-                                property real lookY: root.aimY * 6
+                                property real lookX: (root.aimX * 13 + root.microX) * eye.facing
+                                property real lookY: root.aimY * 6 + root.microY
                                 Behavior on lookX { SpringAnimation { spring: 5; damping: 0.38 } }
                                 Behavior on lookY { SpringAnimation { spring: 5; damping: 0.38 } }
 
@@ -642,6 +676,7 @@ Item {
                                     NotchIris { // A tall oval, its top under the lid
                                         id: pupil
                                         kind: eye.shown
+                                        dilate: root.pupilSize
                                         tint: root.mood === "vibe" && !root.onPage ? root.albumTint : AppColor.accent // Music: the album's colour; else the app's
                                         x: 51 - 25 + art.lookX
                                         y: 36 - 25 + art.lookY
