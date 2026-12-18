@@ -32,7 +32,10 @@ PanelWindow {
         Privacy.micActive ? "mic" : "",
         Buddy.active ? "buddy" : ""
     ].filter(activity => activity !== "" && activity !== main)
-    readonly property real closedWidth: main === "buddy" ? 400 : main === "focus" ? 300 : main === "recording" ? 210 : main !== "music" ? 185 : Math.min(480, (barScreen?.width ?? 1920) / 4) // One width with or without lyrics: looking them up must not stretch it on every song
+    readonly property real closedWidth: main === "buddy" ? 400 : main === "focus" ? 300 : main === "recording" ? 210 : main !== "music" ? 185 : musicWidth
+    // Sized to the song: snug round a short title, full width once there are lyrics to sing,
+    // and it stays that way for the whole song (only a new title or lyrics arriving change it)
+    readonly property real musicWidth: Lyrics.available ? Math.min(480, (barScreen?.width ?? 1920) / 4) : Math.max(230, Math.min(480, songTitle.implicitWidth + 104))
     readonly property real maxWidth: 700
 
     property bool mediaPeek: false // By hovering; a click keeps it open
@@ -295,6 +298,7 @@ PanelWindow {
                 opacity: MprisController.isPlaying ? 1 : 0.55
 
                 StyledText { // Between lines, and for songs without lyrics
+                    id: songTitle
                     anchors.centerIn: parent
                     width: Math.min(implicitWidth, middle.width)
                     text: [StringUtils.cleanMusicTitle(root.player?.trackTitle), root.player?.trackArtist].filter(Boolean).join(" – ")
