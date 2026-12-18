@@ -6,9 +6,9 @@ A Dynamic Island style notch for Hyprland, built on Quickshell and the illogical
 
 ![The open notch: player and synced lyrics](docs/media/player.gif)
 
-[![Watch the promo video](docs/media/poster.jpg)](https://firaghost.github.io/dotfiles/)
+[![Watch the promo video](docs/media/poster.jpg)](https://firaghost.github.io/hyprland-notch/)
 
-Website: **[firaghost.github.io/dotfiles](https://firaghost.github.io/dotfiles/)**
+Website: **[firaghost.github.io/hyprland-notch](https://firaghost.github.io/hyprland-notch/)**
 
 ## Closed
 
@@ -53,8 +53,8 @@ Player with synced lyrics, Claude Code chats, a file shelf with screen tools, th
 ## Restore
 
 ```bash
-git clone https://github.com/firaghost/dotfiles ~/dotfiles
-cd ~/dotfiles
+git clone https://github.com/firaghost/hyprland-notch ~/hyprland-notch
+cd ~/hyprland-notch
 ./install.sh              # configs + Claude Code buddy hooks
 ./install.sh --packages   # also reinstall the packages in packages.txt first (pacman/yay/paru)
 ```
