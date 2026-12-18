@@ -19,7 +19,7 @@ Item {
         rinnegan: ["#F1EBFF", "#9C88D6", "#2E2152"],
         sage: ["#FFD978", "#E27A10", "#211000"],
         byakugan: ["#FFFFFF", "#D3CDE6", "#8F88AB"],
-        normal: ["#7A7F8C", "#2F323B", "#08080A"] // An ordinary dark eye, for the mixed pairs
+        normal: ["#8FD49A", "#2E8A58", "#050A07"] // Green, the rarest eye colour (about 2% of people)
     })
     readonly property var colors: palettes[kind] ?? palettes.sharingan
     readonly property color glow: colors[1]
@@ -153,11 +153,29 @@ Item {
         }
     }
 
-    Item { // Normal: a plain dark iris and a big pupil
+    Item { // Normal: a green eye drawn like a real one: fibres, a gold burst round the pupil, a dark rim
         anchors.fill: parent
         visible: iris.kind === "normal"
-        Disc { r: 16; line: Qt.alpha(iris.colors[0], 0.25); lineWidth: 1 }
-        Disc { r: 9; fill: iris.colors[2] }
+        Repeater { // Iris fibres, radiating out
+            model: 30
+            Item {
+                required property int index
+                anchors.fill: parent
+                rotation: index * 12 + (index % 2) * 4
+                Rectangle { // From the pupil's edge (r 8) out to the rim (r 21)
+                    x: 25 - width / 2
+                    y: 4
+                    width: parent.index % 3 === 0 ? 1.1 : 0.7
+                    height: 13
+                    radius: width / 2
+                    color: parent.index % 2 ? "#5AC8E6A0" : "#40D9FFE0"
+                    antialiasing: true
+                }
+            }
+        }
+        Disc { r: 11.5; fill: "#B8E0A43A" } // Central heterochromia: gold round the pupil
+        Disc { r: 22.5; line: "#E6082A1A"; lineWidth: 2.6 } // Limbal ring
+        Disc { r: 7.2; fill: iris.colors[2] }
     }
 
     Item { // Byakugan: pale, almost no pupil

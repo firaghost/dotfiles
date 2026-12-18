@@ -5,6 +5,9 @@ import qs.modules.common.widgets
 import QtQuick
 import QtQuick.Effects
 import QtQuick.Shapes
+import QtQuick.Window
+import Quickshell
+import Quickshell.Io
 
 // The buddy's face: anime eyes after Naruto's (Sharingan, Rinnegan, Sage...), drawn the way anime eyes
 // are drawn (heavy lash line with a flick, iris tucked under the lid, highlights). Each mood is a real
@@ -28,8 +31,41 @@ Item {
     property string quirk: "" // A passing idle expression: wink, squint, wide
     // Where the eyes point, -1 to 1: at the pointer when it is over the face, else wherever the mood says
     readonly property bool watching: petting.hovered
-    readonly property real aimX: watching ? Math.max(-1, Math.min(1, (petting.point.position.x - width / 2) / (width / 3))) : mood === "think" ? 0.55 : mood === "work" ? scan * 0.8 : quirk === "squint" ? look || 1 : look
-    readonly property real aimY: watching ? Math.max(-1, Math.min(1, (petting.point.position.y - height / 2) / height)) : mood === "think" ? -0.35 : sleepy ? 0.3 : 0
+    // The eyes always follow the cursor, wherever it is on screen. Hyprland's socket is asked
+    // for it directly: starting hyprctl this often would stall the shell
+    property point cursor: Qt.point(-1, -1)
+    property point centre: Qt.point(0, 0) // The face, in screen coordinates
+    readonly property bool tracking: cursor.x >= 0 && !sleepy
+    readonly property real aimX: tracking ? Math.max(-1, Math.min(1, (cursor.x - centre.x) / 380)) : mood === "think" ? 0.55 : mood === "work" ? scan * 0.8 : look
+    readonly property real aimY: tracking ? Math.max(-1, Math.min(1, (cursor.y - centre.y) / 320)) : mood === "think" ? -0.35 : sleepy ? 0.3 : 0
+    Socket {
+        id: hypr
+        path: `${Quickshell.env("XDG_RUNTIME_DIR")}/hypr/${Quickshell.env("HYPRLAND_INSTANCE_SIGNATURE")}/.socket.sock`
+        onConnectedChanged: if (connected) {
+            write("j/cursorpos");
+            flush();
+        }
+        parser: SplitParser {
+            splitMarker: "}"
+            onRead: data => {
+                const x = /"x":\s*(-?\d+)/.exec(data), y = /"y":\s*(-?\d+)/.exec(data);
+                if (!x || !y) return;
+                // The windows holding a face are centred on their screen
+                const here = root.mapToItem(null, root.width / 2, root.height / 2);
+                root.centre = Qt.point(root.Screen.virtualX + (root.Screen.width - (root.Window.width || root.Screen.width)) / 2 + here.x, root.Screen.virtualY + here.y);
+                root.cursor = Qt.point(+x[1], +y[1]);
+            }
+        }
+    }
+    Timer { // Hyprland answers once and hangs up, so each look is a fresh connection
+        interval: 50
+        repeat: true
+        running: root.awake
+        onTriggered: {
+            hypr.connected = false;
+            hypr.connected = true;
+        }
+    }
     property real scan: 0
     clip: !big
 
