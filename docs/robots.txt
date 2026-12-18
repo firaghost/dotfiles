@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://firaghost.github.io/dotfiles/sitemap.xml

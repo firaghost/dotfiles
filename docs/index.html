@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hyprland Notch: anime eyes, synced lyrics and a Claude Code buddy (Quickshell)</title>
+<meta name="description" content="A Dynamic Island style notch for Hyprland, built on Quickshell and illogical-impulse: anime eyes that react to your music, apps and Claude Code, live synced Spotify lyrics, a music player, focus timer and system stats.">
+<link rel="canonical" href="https://firaghost.github.io/dotfiles/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Hyprland Notch: anime eyes, synced lyrics and a Claude Code buddy">
+<meta property="og:description" content="A Dynamic Island style notch for Hyprland and Quickshell. Eyes that react to music, apps and Claude Code, plus live synced lyrics.">
+<meta property="og:url" content="https://firaghost.github.io/dotfiles/">
+<meta property="og:image" content="https://firaghost.github.io/dotfiles/media/og.png">
+<meta property="og:video" content="https://firaghost.github.io/dotfiles/media/notch-ad.mp4">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://firaghost.github.io/dotfiles/media/og.png">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"SoftwareSourceCode","name":"Hyprland Notch","description":"A Dynamic Island style notch for Hyprland and Quickshell with reactive anime eyes, synced lyrics and a Claude Code buddy.","codeRepository":"https://github.com/firaghost/dotfiles","programmingLanguage":"QML","runtimePlatform":"Hyprland, Quickshell, Arch Linux","keywords":"hyprland, quickshell, illogical-impulse, dynamic island, notch, synced lyrics, spotify, claude code, dotfiles, unixporn"}
+</script>
+<style>
+  :root { --bg: #07070a; --text: #ececf1; --muted: #9a9aa8; --line: #1f1f27; --accent: #8fd49a; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 17px/1.6 Inter, system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 880px; margin: 0 auto; padding: 56px 20px 80px; }
+  h1 { font-size: clamp(34px, 6vw, 54px); line-height: 1.1; margin: 0 0 14px; letter-spacing: -0.02em; }
+  h2 { font-size: 26px; margin: 64px 0 10px; letter-spacing: -0.01em; }
+  p { margin: 0 0 14px; color: var(--muted); }
+  .lead { font-size: 19px; max-width: 640px; }
+  .links { display: flex; gap: 12px; flex-wrap: wrap; margin: 26px 0 34px; }
+  .btn { display: inline-block; padding: 11px 20px; border-radius: 999px; text-decoration: none; font-weight: 600; font-size: 15px; }
+  .btn.main { background: var(--text); color: var(--bg); }
+  .btn.ghost { border: 1px solid var(--line); color: var(--text); }
+  .btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+  video, img { display: block; width: 100%; height: auto; border-radius: 14px; border: 1px solid var(--line); background: #000; }
+  .strip { border-radius: 10px; }
+  figure { margin: 22px 0; }
+  figcaption { font-size: 14px; color: var(--muted); margin-top: 8px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 18px; margin-top: 18px; }
+  .grid h3 { font-size: 17px; margin: 12px 0 4px; }
+  .grid p { font-size: 15px; }
+  pre { background: #0e0e13; border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; overflow-x: auto; font-size: 14px; color: var(--text); }
+  footer { margin-top: 72px; padding-top: 22px; border-top: 1px solid var(--line); font-size: 14px; color: var(--muted); }
+  footer a { color: var(--text); }
+</style>
+</head>
+<body>
+<main>
+  <h1>A notch that looks back</h1>
+  <p class="lead">A Dynamic Island style notch for Hyprland, built on Quickshell and the illogical-impulse shell. Its eyes react to your music, your apps and Claude Code, and it shows live synced lyrics.</p>
+  <div class="links">
+    <a class="btn main" href="https://github.com/firaghost/dotfiles">Get it on GitHub</a>
+    <a class="btn ghost" href="#install">Install</a>
+  </div>
+
+  <video src="media/notch-ad.mp4" poster="media/og.png" controls playsinline preload="metadata" aria-label="Promo video of the notch"></video>
+
+  <h2>On the desktop</h2>
+  <figure>
+    <img class="strip" src="media/notch.gif" alt="The closed notch showing synced lyrics, beat bars and the eyes beside it" loading="lazy">
+    <figcaption>Closed: lyrics in sync with Spotify, beat bars, and the eyes sitting beside the notch.</figcaption>
+  </figure>
+  <figure>
+    <img src="media/player.gif" alt="The open notch with the album cover, player controls and scrolling lyrics" loading="lazy">
+    <figcaption>Open: the player with synced lyrics.</figcaption>
+  </figure>
+  <figure>
+    <img src="media/pages.gif" alt="The notch pages: Claude Code, file shelf, system stats and focus timer" loading="lazy">
+    <figcaption>More pages: Claude Code chats, a file shelf with screen tools, the calendar, system stats and a focus timer.</figcaption>
+  </figure>
+
+  <h2>The eyes</h2>
+  <div class="grid">
+    <div><img src="media/music.gif" alt="Eyes changing with the song's mood" loading="lazy"><h3>Music</h3><p>They follow the lyrics and energy of the song: calm, happy, hyped, sad, crying, in love, angry or dreamy.</p></div>
+    <div><img src="media/claude.gif" alt="Eyes showing Claude Code's state" loading="lazy"><h3>Claude Code</h3><p>Through Claude Code hooks they show whether Claude is working, thinking, waiting for you, done or stuck.</p></div>
+    <div><img src="media/apps.gif" alt="Eyes reacting to different apps" loading="lazy"><h3>Apps</h3><p>They take the colour of the app you use and react to the page. On password and banking pages they look away.</p></div>
+    <div><img src="media/personality.gif" alt="Eyes peeking, winking and getting sleepy" loading="lazy"><h3>Small things</h3><p>They peek while you type a password, widen at new messages, wink, get dizzy and get sleepy at night.</p></div>
+    <div><img src="media/eyes.gif" alt="Grid of the 21 eye styles" loading="lazy"><h3>21 eye styles</h3><p>Sharingan, Rinnegan, Six Eyes, galaxy, heart, flame and more.</p></div>
+    <div><img src="media/pupils.gif" alt="Pupils widening and narrowing" loading="lazy"><h3>Real pupils</h3><p>They widen in the dark or with interest, narrow when focused and react to light.</p></div>
+  </div>
+
+  <h2 id="install">Install</h2>
+  <p>Needs Arch Linux with Hyprland and the illogical-impulse Quickshell setup. The installer backs up whatever it replaces.</p>
+  <pre><code>git clone https://github.com/firaghost/dotfiles ~/dotfiles
+cd ~/dotfiles
+./install.sh</code></pre>
+
+  <footer>Hyprland · Quickshell · illogical-impulse · <a href="https://github.com/firaghost/dotfiles">github.com/firaghost/dotfiles</a></footer>
+</main>
+</body>
+</html>
