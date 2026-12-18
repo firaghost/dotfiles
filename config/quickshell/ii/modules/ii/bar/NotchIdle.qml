@@ -34,12 +34,14 @@ Item {
     clip: !big
 
     // Which eye it wears: each mood has its own, and idle it changes now and then
-    readonly property var idleKinds: ["sharingan", "rinnegan", "mangekyo", "sage", "byakugan", "rinneSharingan"]
+    // "a|b" is a mixed pair, screen-left eye first: one normal and one Sharingan (Kakashi's),
+    // Sharingan and Rinnegan (Sasuke's), and the like
+    readonly property var idleKinds: ["sharingan", "rinnegan", "mangekyo", "sage", "byakugan", "rinneSharingan", "normal|sharingan", "sharingan|rinnegan", "normal|mangekyo", "byakugan|sharingan"]
     property string idleKind: "sharingan"
     readonly property string kind: ({
         work: "sharingan", // Spins while it works
         think: "rinnegan",
-        ask: "mangekyo",
+        ask: "mangekyo|rinnegan",
         listen: "byakugan",
         done: "sage",
         love: "sage",
@@ -98,7 +100,7 @@ Item {
     Timer {
         interval: 5000
         repeat: true
-        running: root.awake && root.mood !== "work" && (root.kind === "sharingan" || root.kind === "rinneSharingan" || root.kind === "mangekyo")
+        running: root.awake && root.mood !== "work" && /haringan|mangekyo/.test(root.kind)
         onTriggered: {
             interval = 3500 + Math.random() * 5000;
             turning.to = root.spin + 120;
@@ -290,7 +292,7 @@ Item {
                                     }
                                     NotchIris { // A tall oval, its top under the lid
                                         id: pupil
-                                        kind: root.shownKind
+                                        kind: root.shownKind.split("|")[eye.index] ?? root.shownKind
                                         x: 51 - 25 + art.lookX
                                         y: 36 - 25 + art.lookY
                                         scale: 1.08 * root.morph * eye.irisSize

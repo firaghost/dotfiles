@@ -18,7 +18,8 @@ Item {
         rinneSharingan: ["#E8405A", "#6E0A28", "#16030B"],
         rinnegan: ["#F1EBFF", "#9C88D6", "#2E2152"],
         sage: ["#FFD978", "#E27A10", "#211000"],
-        byakugan: ["#FFFFFF", "#D3CDE6", "#8F88AB"]
+        byakugan: ["#FFFFFF", "#D3CDE6", "#8F88AB"],
+        normal: ["#7A7F8C", "#2F323B", "#08080A"] // An ordinary dark eye, for the mixed pairs
     })
     readonly property var colors: palettes[kind] ?? palettes.sharingan
     readonly property color glow: colors[1]
@@ -150,6 +151,13 @@ Item {
             color: iris.colors[2]
             antialiasing: true
         }
+    }
+
+    Item { // Normal: a plain dark iris and a big pupil
+        anchors.fill: parent
+        visible: iris.kind === "normal"
+        Disc { r: 16; line: Qt.alpha(iris.colors[0], 0.25); lineWidth: 1 }
+        Disc { r: 9; fill: iris.colors[2] }
     }
 
     Item { // Byakugan: pale, almost no pupil
