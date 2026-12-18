@@ -88,6 +88,22 @@ Item {
         }
     }
 
+    Shape { // Light from below: the bottom of every iris glows, the way drawn anime eyes are lit
+        anchors.fill: parent
+        z: 10
+        preferredRendererType: Shape.CurveRenderer
+        ShapePath {
+            strokeColor: "transparent"
+            fillGradient: RadialGradient {
+                centerX: 25; centerY: 40; centerRadius: 17
+                focalX: 25; focalY: 40; focalRadius: 0
+                GradientStop { position: 0; color: Qt.alpha(Qt.lighter(iris.colors[0], 1.3), 0.55) }
+                GradientStop { position: 1; color: "transparent" }
+            }
+            PathAngleArc { centerX: 25; centerY: 25; radiusX: 22.5; radiusY: 22.5; startAngle: 0; sweepAngle: 360 }
+        }
+    }
+
     Item { // Sharingan: a ring, three tomoe and the pupil
         anchors.fill: parent
         visible: iris.kind === "sharingan"

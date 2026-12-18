@@ -356,7 +356,20 @@ Item {
                             function lashes(k: real): string {
                                 const c = edge(k), up = 1 - 2 * Math.min(1, k * 1.15); // Up when open, down when shut
                                 if (Math.abs(up) < 0.12) return "";
-                                return [0.3, 0.42, 0.53, 0.63, 0.72, 0.8, 0.87, 0.93, 0.985].map(t => strand(c, t, 4 + 11 * t * t, up)).join("");
+                                // Clumped and spiky like drawn lashes: short ones inside, long sweeping ones outside
+                                const set = [[0.2, 3], [0.3, 5], [0.37, 3.5], [0.46, 6.5], [0.54, 5], [0.62, 8.5], [0.69, 7], [0.76, 11], [0.82, 9.5], [0.88, 14], [0.93, 12], [0.975, 16]];
+                                return set.map(([t, l]) => strand(c, t, l, up)).join("");
+                            }
+                            function lashBand(k: real): string {
+                                const c = edge(k), n = 18, top = [], bottom = [];
+                                for (let i = 0; i <= n; i++) {
+                                    const t = i / n, p = at(c, t);
+                                    const thick = 1.2 + 5.2 * Math.sin(Math.PI * Math.min(1, t * 1.15)) + (t > 0.85 ? (t - 0.85) * 22 : 0);
+                                    bottom.push(`${p.x.toFixed(2)} ${(p.y + 1).toFixed(2)}`);
+                                    top.push(`${(p.x + p.ty * thick).toFixed(2)} ${(p.y - p.tx * thick).toFixed(2)}`);
+                                }
+                                const wing = at(c, 1); // The wing flicks out past the corner
+                                return `M ${bottom.join(" L ")} L ${(wing.x + 9).toFixed(2)} ${(wing.y - 7).toFixed(2)} L ${top.reverse().join(" L ")} Z`;
                             }
                             readonly property string lowerLashes: {
                                 const c = [[96, 22], [86, 48], [40, 60], [6, 40]];
@@ -432,8 +445,9 @@ Item {
                                     Item { // Highlights: fixed to the light, they don't spin with the iris
                                         x: art.lookX
                                         y: art.lookY
-                                        Rectangle { x: 34; y: 17; width: 12; height: 12; radius: 6; color: "#F4FFFFFF"; antialiasing: true }
-                                        Rectangle { x: 61; y: 41; width: 5; height: 5; radius: 2.5; color: "#C8FFFFFF"; antialiasing: true }
+                                        Rectangle { x: 33; y: 16; width: 15; height: 10; radius: 5; rotation: -18; color: "#F6FFFFFF"; antialiasing: true } // The big shine
+                                        Rectangle { x: 50; y: 20; width: 4; height: 4; radius: 2; color: "#E6FFFFFF"; antialiasing: true }
+                                        NotchStar { x: 45; y: 22; width: 50; height: 50; scale: 0.36; points: 4; outer: 18; inner: 3; fill: "#DDFFFFFF" } // A sparkle low in the iris
                                     }
                                     Item { // The upper lid: its edge morphs from the open curve to the closed one
                                         anchors.fill: parent
@@ -475,18 +489,39 @@ Item {
                                     rotation: -eye.slant
                                     opacity: eye.open > 0.02 || art.k < 1 ? 1 : 0
                                     preferredRendererType: Shape.CurveRenderer
-                                    ShapePath {
-                                        fillColor: "transparent"
-                                        strokeColor: eye.ink
-                                        strokeWidth: 3.6
-                                        capStyle: ShapePath.RoundCap
-                                        PathSvg { path: eye.lidLine(art.k, 0) }
+                                    ShapePath { // The lash line: a heavy band, thickest in the middle, winged at the corner
+                                        fillColor: eye.ink
+                                        strokeColor: "transparent"
+                                        PathSvg { path: eye.lashBand(art.k) }
                                     }
                                     ShapePath {
                                         fillColor: eye.ink
                                         strokeColor: "transparent"
                                         PathSvg { path: eye.lashes(art.k) }
                                     }
+                                }
+                                Shape { // The crease: a faint fold above the lid
+                                    anchors.fill: parent
+                                    rotation: -eye.slant
+                                    opacity: 0.35 * (1 - art.k * 0.6)
+                                    preferredRendererType: Shape.CurveRenderer
+                                    ShapePath {
+                                        fillColor: "transparent"
+                                        strokeColor: eye.ink
+                                        strokeWidth: 1.6
+                                        capStyle: ShapePath.RoundCap
+                                        PathSvg { path: "M 22 14 C 40 -2 74 -4 96 8" }
+                                    }
+                                }
+                                Rectangle { // Tear duct at the inner corner
+                                    x: 4
+                                    y: 36.5
+                                    width: 8
+                                    height: 6
+                                    radius: 3
+                                    color: "#E8A0AE"
+                                    opacity: 0.85 * (1 - art.k)
+                                    antialiasing: true
                                 }
                                 Shape { // Lower lashes: a few short ones at the outer half
                                     anchors.fill: parent
