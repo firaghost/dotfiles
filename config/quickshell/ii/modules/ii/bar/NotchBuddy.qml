@@ -125,9 +125,9 @@ Item {
             Layout.bottomMargin: 6
             spacing: 10
             NotchIdle {
-                Layout.preferredWidth: 64
-                Layout.preferredHeight: 28
-                unit: 1.35
+                Layout.preferredWidth: 84
+                Layout.preferredHeight: 30
+                unit: 1
                 showText: false
                 awake: root.shown && !root.detail
             }

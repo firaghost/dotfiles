@@ -249,10 +249,14 @@ Item {
                             Behavior on tilt { SpringAnimation { spring: 5; damping: 0.45; epsilon: 0.1 } }
                             Behavior on smile { SpringAnimation { spring: 5; damping: 0.45; epsilon: 0.005 } }
                             Behavior on size { SpringAnimation { spring: 5; damping: 0.4; epsilon: 0.005 } }
-                            // Drawn in a 100×52 box and scaled: every part is a vector shape, so it stays sharp
-                            readonly property real s: 23 * root.unit * size / 100
-                            width: 23 * root.unit * 1.12
-                            height: 52 * 23 * root.unit * 1.12 / 100
+                            // Drawn in a 110×60 box and scaled: every part is a vector shape, so it stays sharp.
+                            // Built the way anime eyes are drawn: a heavy upper lash line with a flick at the outer
+                            // corner, the iris a tall oval tucked under the upper lid, the lid's shadow, a light
+                            // lower line and two highlights
+                            readonly property real s: 34 * root.unit * size / 110
+                            width: 34 * root.unit * 1.12
+                            height: 60 * 34 * root.unit * 1.12 / 110
+                            readonly property string opening: "M 6 40 C 18 12 66 2 96 22 C 86 48 40 60 6 40 Z"
 
                             RectangularShadow { // Glow in the iris's colour
                                 visible: root.big
@@ -265,78 +269,112 @@ Item {
                             }
                             Item {
                                 id: art
-                                width: 100
-                                height: 52
+                                width: 110
+                                height: 60
                                 anchors.centerIn: parent
                                 scale: eye.s
-                                clip: true
                                 // The left eye is the right one mirrored
-                                transform: Scale { origin.x: 50; xScale: eye.facing }
+                                transform: Scale { origin.x: 55; xScale: eye.facing }
+                                property real lookX: root.aimX * 13 * eye.facing
+                                property real lookY: root.aimY * 5
+                                Behavior on lookX { SpringAnimation { spring: 4; damping: 0.35 } }
+                                Behavior on lookY { SpringAnimation { spring: 4; damping: 0.35 } }
 
-                                Shape { // White of the eye
+                                Item {
+                                    id: ball
                                     anchors.fill: parent
-                                    preferredRendererType: Shape.CurveRenderer
-                                    ShapePath {
-                                        fillColor: "#EDEDF2"
-                                        strokeColor: "transparent"
-                                        PathSvg { path: "M 4 31 C 24 2 70 -3 96 17 C 80 50 32 60 4 31 Z" }
+                                    Shape { // White of the eye
+                                        anchors.fill: parent
+                                        preferredRendererType: Shape.CurveRenderer
+                                        ShapePath {
+                                            fillColor: "#F2F1F5"
+                                            strokeColor: "transparent"
+                                            PathSvg { path: eye.opening }
+                                        }
+                                    }
+                                    NotchIris { // A tall oval, its top under the lid
+                                        id: pupil
+                                        kind: root.shownKind
+                                        x: 51 - 25 + art.lookX
+                                        y: 37 - 25 + art.lookY
+                                        scale: 1.08 * root.morph
+                                        rotation: (root.spin + root.morphTurn) * eye.facing
+                                        transform: Scale { origin.x: 25; origin.y: 25; yScale: 1.12 }
+                                    }
+                                    Shape { // The upper lid's shadow on the eye
+                                        anchors.fill: parent
+                                        preferredRendererType: Shape.CurveRenderer
+                                        ShapePath {
+                                            fillColor: "transparent"
+                                            strokeColor: "#59000000"
+                                            strokeWidth: 9
+                                            PathSvg { path: "M 6 40 C 18 12 66 2 96 22" }
+                                        }
+                                    }
+                                    Item { // Highlights: fixed to the light, they don't spin with the iris
+                                        x: art.lookX
+                                        y: art.lookY
+                                        Rectangle { x: 34; y: 17; width: 11; height: 11; radius: 5.5; color: "#F4FFFFFF"; antialiasing: true }
+                                        Rectangle { x: 60; y: 41; width: 5; height: 5; radius: 2.5; color: "#C8FFFFFF"; antialiasing: true }
+                                    }
+                                    Shape { // Everything outside the opening in the backdrop
+                                        anchors.fill: parent
+                                        preferredRendererType: Shape.CurveRenderer
+                                        ShapePath {
+                                            fillColor: root.backdrop
+                                            strokeColor: "transparent"
+                                            fillRule: ShapePath.OddEvenFill
+                                            PathSvg { path: "M -12 -12 L 122 -12 L 122 76 L -12 76 Z " + eye.opening }
+                                        }
+                                    }
+                                    Rectangle { // Upper lid, tilted; blinking pulls it down too
+                                        readonly property real cover: Math.max(eye.cover, 1 - eyes.lid)
+                                        visible: cover > 0.005
+                                        x: -110
+                                        y: 6 + 50 * cover - height
+                                        width: 330
+                                        height: 120
+                                        color: root.backdrop
+                                        antialiasing: true
+                                        transform: Rotation {
+                                            origin.x: 165
+                                            origin.y: 120
+                                            angle: eye.tilt * eye.facing
+                                        }
+                                    }
+                                    Rectangle { // A round cheek from below turns it into a smile
+                                        visible: eye.smile > 0.005
+                                        x: 51 - 75
+                                        y: 60 - 58 * eye.smile
+                                        width: 150
+                                        height: 150
+                                        radius: 75
+                                        color: root.backdrop
+                                        antialiasing: true
                                     }
                                 }
-                                NotchIris {
-                                    id: pupil
-                                    kind: root.shownKind
-                                    x: 50 - 25 + root.aimX * 15 * eye.facing
-                                    y: 27 - 25 + root.aimY * 6
-                                    scale: 1.02 * root.morph
-                                    rotation: (root.spin + root.morphTurn) * eye.facing
-                                    Behavior on x { SpringAnimation { spring: 4; damping: 0.35 } }
-                                    Behavior on y { SpringAnimation { spring: 4; damping: 0.35 } }
-                                }
-                                Shape { // Everything outside the almond in the backdrop: the eye's outline
+                                Shape { // Lower line: light, short, under the middle
                                     anchors.fill: parent
-                                    preferredRendererType: Shape.CurveRenderer
-                                    ShapePath {
-                                        fillColor: root.backdrop
-                                        strokeColor: "transparent"
-                                        fillRule: ShapePath.OddEvenFill
-                                        PathSvg { path: "M -2 -2 L 102 -2 L 102 54 L -2 54 Z M 4 31 C 24 2 70 -3 96 17 C 80 50 32 60 4 31 Z" }
-                                    }
-                                }
-                                Rectangle { // Upper lid, tilted; blinking pulls it down too
-                                    readonly property real cover: Math.max(eye.cover, 1 - eyes.lid)
-                                    visible: cover > 0.005
-                                    x: -100
-                                    y: 52 * cover * 1.1 - height
-                                    width: 300
-                                    height: 104
-                                    color: root.backdrop
-                                    antialiasing: true
-                                    transform: Rotation {
-                                        origin.x: 150
-                                        origin.y: 104
-                                        angle: eye.tilt * eye.facing
-                                    }
-                                }
-                                Rectangle { // A round cheek from below turns it into a smile
-                                    visible: eye.smile > 0.005
-                                    x: 50 - 70
-                                    y: 52 - 52 * eye.smile * 1.1
-                                    width: 140
-                                    height: 140
-                                    radius: 70
-                                    color: root.backdrop
-                                    antialiasing: true
-                                }
-                                Shape { // Eyeliner along the upper lid, in the iris's colour
-                                    anchors.fill: parent
-                                    visible: eye.cover < 0.05 && eyes.lid > 0.6
+                                    opacity: 1 - Math.max(eye.cover, eye.smile)
                                     preferredRendererType: Shape.CurveRenderer
                                     ShapePath {
                                         fillColor: "transparent"
-                                        strokeColor: Qt.alpha(pupil.glow, 0.9)
-                                        strokeWidth: 4
+                                        strokeColor: "#73FFFFFF"
+                                        strokeWidth: 2.4
                                         capStyle: ShapePath.RoundCap
-                                        PathSvg { path: "M 6 29 C 24 3 70 -2 95 17" }
+                                        PathSvg { path: "M 34 53 C 52 56 70 50 84 40" }
+                                    }
+                                }
+                                Shape { // Upper lash line: heavy in the middle, thin at the ends, flicked out at the corner.
+                                    // It comes down with the lid when the eye closes
+                                    anchors.fill: parent
+                                    y: 50 * Math.max(eye.cover, 1 - eyes.lid) * 0.9
+                                    rotation: eye.cover > 0.05 ? eye.tilt * eye.facing * 0.6 : 0
+                                    preferredRendererType: Shape.CurveRenderer
+                                    ShapePath {
+                                        fillColor: Qt.lighter(pupil.glow, 1.25)
+                                        strokeColor: "transparent"
+                                        PathSvg { path: "M 3 42 C 14 10 64 -6 98 19 L 108 14 L 102 25 L 96 25 C 66 6 22 14 7 42 Z" }
                                     }
                                 }
                             }
