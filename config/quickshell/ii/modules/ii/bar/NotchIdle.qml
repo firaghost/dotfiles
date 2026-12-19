@@ -559,13 +559,13 @@ Item {
                             readonly property real s: 50 * root.unit * size / 110
                             width: 50 * root.unit * 1.1
                             height: 60 * 50 * root.unit * 1.1 / 110
-                            readonly property string opening: "M 6 40 C 18 12 66 2 96 22 C 86 48 40 60 6 40 Z"
-                            readonly property color ink: Qt.lighter(pupil.glow, 1.3)
+                            readonly property string opening: "M 8 34 C 22 11 60 2 98 27 C 86 47 42 53 8 34 Z"
+                            readonly property color ink: Qt.tint("#D9D6DE", Qt.alpha(pupil.glow, 0.22))
                             // The lid edge: the upper curve when open, the lower one when shut, in between as it closes
-                            readonly property var upper: [[6, 40], [18, 12], [66, 2], [96, 22]]
-                            readonly property var shut: [[6, 40], [40, 60 - 60 * lower], [86, 48 - 55 * lower], [96, 22]] // Closed over a raised lower lid: a happy arc
+                            readonly property var upper: [[8, 34], [22, 11], [60, 2], [98, 27]]
+                            readonly property var shut: [[8, 34], [42, 53 - 52 * lower], [86, 47 - 48 * lower], [98, 27]] // Closed over a raised lower lid: a happy arc
                             function lowY(k: real, i: int): real { // The lower lid's control points, meeting the shut lid when closed
-                                const open = i === 0 ? 61 - 26 * lower : 49 - 20 * lower, closed = shut[i + 1][1] + 1;
+                                const open = i === 0 ? 54 - 22 * lower : 48 - 18 * lower, closed = shut[i + 1][1] + 1;
                                 return open + (closed - open) * k * k;
                             }
                             function edge(k: real): var {
@@ -598,23 +598,23 @@ Item {
                                 const c = edge(k), up = 1 - 2 * Math.min(1, k * 1.15); // Up when open, down when shut
                                 if (Math.abs(up) < 0.12) return "";
                                 // Clumped and spiky like drawn lashes: short ones inside, long sweeping ones outside
-                                const set = [[0.2, 3], [0.3, 5], [0.37, 3.5], [0.46, 6.5], [0.54, 5], [0.62, 8.5], [0.69, 7], [0.76, 11], [0.82, 9.5], [0.88, 14], [0.93, 12], [0.975, 16]];
+                                const set = [[0.14, 2.5], [0.24, 3.5], [0.34, 4.5], [0.44, 5], [0.54, 5.5], [0.64, 6], [0.74, 6.5], [0.83, 6.5], [0.91, 6]];
                                 return set.map(([t, l]) => strand(c, t, l, up)).join("");
                             }
                             function lashBand(k: real): string {
                                 const c = edge(k), n = 18, top = [], bottom = [];
                                 for (let i = 0; i <= n; i++) {
                                     const t = i / n, p = at(c, t);
-                                    const thick = 1.2 + 5.2 * Math.sin(Math.PI * Math.min(1, t * 1.15)) + (t > 0.85 ? (t - 0.85) * 22 : 0);
+                                    const thick = 0.9 + 2.1 * Math.sin(Math.PI * t);
                                     bottom.push(`${p.x.toFixed(2)} ${(p.y + 1).toFixed(2)}`);
                                     top.push(`${(p.x + p.ty * thick).toFixed(2)} ${(p.y - p.tx * thick).toFixed(2)}`);
                                 }
                                 const wing = at(c, 1); // The wing flicks out past the corner
-                                return `M ${bottom.join(" L ")} L ${(wing.x + 9).toFixed(2)} ${(wing.y - 7).toFixed(2)} L ${top.reverse().join(" L ")} Z`;
+                                return `M ${bottom.join(" L ")} L ${(wing.x + 1.5).toFixed(2)} ${(wing.y - 0.8).toFixed(2)} L ${top.reverse().join(" L ")} Z`;
                             }
                             readonly property string lowerLashes: {
-                                const c = [[96, 22], [86, 48], [40, 60], [6, 40]];
-                                return [0.12, 0.22, 0.32].map(t => strand(c, t, 4.5 - t * 6, 1)).join("");
+                                const c = [[98, 27], [86, 47], [42, 53], [8, 34]];
+                                return [0.12, 0.22, 0.32, 0.45, 0.6].map(t => strand(c, t, 2.6 - t * 2, 1)).join("");
                             }
                             // Each eye transforms on its own, the way it does in the anime: a quick turn,
                             // and it changes as it spins. The second eye follows a beat later
@@ -679,20 +679,20 @@ Item {
                                         kind: eye.shown
                                         dilate: root.pupilSize
                                         tint: root.mood === "vibe" && !root.onPage ? root.albumTint : AppColor.accent // Music: the album's colour; else the app's
-                                        x: 51 - 25 + art.lookX
-                                        y: 36 - 25 + art.lookY
-                                        scale: 1.08 * eye.morph * eye.irisSize
+                                        x: 52 - 25 + art.lookX
+                                        y: 29 - 25 + art.lookY
+                                        scale: 0.84 * eye.morph * eye.irisSize
                                         rotation: ((/haringan|mangekyo|spiral/.test(eye.shown) ? root.spin : 0) + eye.morphTurn) * eye.facing
-                                        transform: Scale { origin.x: 25; origin.y: 25; yScale: 1.12 }
+                                        transform: Scale { origin.x: 25; origin.y: 25; yScale: 1 }
                                     }
                                     Item { // Highlights: fixed to the light, they don't spin with the iris
                                         x: art.lookX
                                         y: art.lookY
-                                        Rectangle { x: 33; y: 16; width: 15; height: 10; radius: 5; rotation: -18; color: "#F6FFFFFF"; antialiasing: true } // The big shine
-                                        Rectangle { x: 50; y: 20; width: 4; height: 4; radius: 2; color: "#E6FFFFFF"; antialiasing: true }
-                                        NotchStar { x: 45; y: 22; width: 50; height: 50; scale: 0.36; points: 4; outer: 18; inner: 3; fill: "#DDFFFFFF" } // A sparkle low in the iris
+                                        Rectangle { x: 38; y: 14; width: 11; height: 7.5; radius: 3.75; rotation: -18; color: "#F6FFFFFF"; antialiasing: true } // The big shine
+                                        Rectangle { x: 51; y: 16; width: 3; height: 3; radius: 1.5; color: "#E6FFFFFF"; antialiasing: true }
+                                        NotchStar { x: 42; y: 13; width: 50; height: 50; scale: 0.28; points: 4; outer: 18; inner: 3; fill: "#DDFFFFFF" } // A sparkle low in the iris
                                         Item { // Happy eyes sparkle: a big twinkling star in the shine
-                                            x: 16; y: -4; width: 50; height: 50
+                                            x: 19; y: -6; width: 50; height: 50
                                             opacity: eye.sparkly ? 1 : 0
                                             visible: opacity > 0.01
                                             Behavior on opacity { NumberAnimation { duration: 400 } }
@@ -705,7 +705,7 @@ Item {
                                             }
                                         }
                                         Rectangle { // Wet eyes: an extra trembling shine
-                                            x: 26; y: 34; width: 9; height: 5; radius: 2.5; rotation: -12
+                                            x: 31; y: 27; width: 8; height: 4; radius: 2; rotation: -12
                                             color: "#E6FFFFFF"
                                             antialiasing: true
                                             visible: eye.wet > 0.05
@@ -730,14 +730,14 @@ Item {
                                             fillColor: root.backdrop
                                             strokeColor: "transparent"
                                             // Up to the closed lid's line as the eye shuts, so a happy close leaves no gap
-                                            PathSvg { path: `M 4 41 C 40 ${eye.lowY(art.k, 0)} 86 ${eye.lowY(art.k, 1)} 98 21 L 122 21 L 122 76 L -12 76 L -12 41 Z` }
+                                            PathSvg { path: `M 6 35 C 42 ${eye.lowY(art.k, 0)} 86 ${eye.lowY(art.k, 1)} 100 26 L 122 26 L 122 76 L -12 76 L -12 35 Z` }
                                         }
                                         ShapePath { // Its edge
                                             fillColor: "transparent"
                                             strokeColor: Qt.alpha(eye.ink, Math.min(0.6, eye.lower * 2))
                                             strokeWidth: 2.4
                                             capStyle: ShapePath.RoundCap
-                                            PathSvg { path: `M 14 46 C 40 ${eye.lowY(art.k, 0) - 1} 80 ${eye.lowY(art.k, 1)} 90 31` }
+                                            PathSvg { path: `M 16 40 C 42 ${eye.lowY(art.k, 0) - 1} 80 ${eye.lowY(art.k, 1)} 92 33` }
                                         }
                                     }
                                     Shape { // Tears welling along the lower lid
@@ -750,7 +750,7 @@ Item {
                                             strokeColor: "#D9C7EBFF"
                                             strokeWidth: 3.2
                                             capStyle: ShapePath.RoundCap
-                                            PathSvg { path: `M 18 ${46 - 14 * eye.lower} C 40 ${57 - 24 * eye.lower} 70 ${53 - 20 * eye.lower} 86 ${40 - 14 * eye.lower}` }
+                                            PathSvg { path: `M 18 ${41 - 12 * eye.lower} C 40 ${50 - 20 * eye.lower} 70 ${48 - 18 * eye.lower} 88 ${36 - 12 * eye.lower}` }
                                         }
                                     }
                                     Item { // The upper lid: its edge morphs from the open curve to the closed one
@@ -814,13 +814,13 @@ Item {
                                         strokeColor: eye.ink
                                         strokeWidth: 1.6
                                         capStyle: ShapePath.RoundCap
-                                        PathSvg { path: "M 22 14 C 40 -2 74 -4 96 8" }
+                                        PathSvg { path: "M 16 22 C 30 3 64 -5 97 16" }
                                     }
                                 }
                                 Rectangle { // Tear duct at the inner corner
-                                    x: 4
-                                    y: 36.5
-                                    width: 8
+                                    x: 6
+                                    y: 31
+                                    width: 9
                                     height: 6
                                     radius: 3
                                     color: "#E8A0AE"
@@ -879,7 +879,7 @@ Item {
                                             onRunningChanged: if (!running) tear.opacity = 0
                                             PauseAnimation { duration: 500 + tear.index * 900 + eye.index * 350 }
                                             ParallelAnimation {
-                                                NumberAnimation { target: tear; property: "y"; from: 46; to: 64; duration: 1400; easing.type: Easing.InQuad }
+                                                NumberAnimation { target: tear; property: "y"; from: 41; to: 60; duration: 1400; easing.type: Easing.InQuad }
                                                 NumberAnimation { target: tear; property: "height"; from: 9; to: 16; duration: 1400 }
                                                 SequentialAnimation {
                                                     NumberAnimation { target: tear; property: "opacity"; from: 0; to: 1; duration: 350 }
@@ -892,7 +892,7 @@ Item {
                                 }
                                 Rectangle { // Blush when it is happy
                                     x: 52
-                                    y: 50
+                                    y: 46
                                     width: 46
                                     height: 13
                                     radius: 6.5
