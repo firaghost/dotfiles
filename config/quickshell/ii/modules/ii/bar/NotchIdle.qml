@@ -124,7 +124,7 @@ Item {
             if (want === root.feeling || Date.now() - root.feelSince < hold) return;
             root.feeling = want;
             root.feelSince = Date.now();
-            const kinds = ({ fun: ["sunflower", "star", "crystal"], hype: ["flame", "flame", "sharingan"], love: ["heart"], angry: ["upperMoon", "sharingan", "geass", "mangekyo"], dreamy: ["galaxy", "crystal", "clock"] })[want];
+            const kinds = ({ chill: ["byakugan", "", "rinnegan"], enjoy: ["", "sharingan", "sage"], fun: ["sage", "sharingan", "sunflower"], hype: ["sharingan", "mangekyo", "flame"], love: ["heart", "mangekyo"], angry: ["mangekyo", "rinneSharingan", "sharingan", "upperMoon"], dreamy: ["rinnegan", "byakugan", "galaxy"] })[want]; // Naruto eyes first
             root.feelKind = kinds ? kinds[root.phrase % kinds.length] : "";
         }
     }
@@ -137,26 +137,26 @@ Item {
     readonly property var rules: [
         ["private", /password manager|bitwarden|1password|keepass|online banking|internet banking|paypal|log ?in to|sign ?in to|checkout|payment/, "normal", [0.8, -4, 1, 1, 0.3, 0], [-0.9, 0.6]], // Not looking, honest
         ["call", /zoom|google meet|meet\.google|jitsi|webex|huddle|in a call|video call/, "", [0.2, -5, 1, 1, 0.35, 0], [0.7, 0.3]], // Shy on camera
-        ["anime", /crunchyroll|hianime|aniwatch|9anime|myanimelist|anilist|anime/, "star", [0, -7, 1.12, 1.08, 0.2, 0.15], [0, 0.3]],
+        ["anime", /crunchyroll|hianime|aniwatch|9anime|myanimelist|anilist|anime/, "sharingan", [0, -7, 1.12, 1.08, 0.2, 0.15], [0, 0.3]],
         ["video", /youtube|netflix|twitch|prime video|disney\+|hulu|stremio|mpv|vlc|celluloid|haruna|plex|jellyfin/, "", [0, -6, 1.12, 1.08, 0, 0.2], [0, 0.35]], // Hooked, glossy
         ["music", /spotify|soundcloud|youtube music|tidal|deezer|rhythmbox|amberol/, "", [0.3, -4, 1, 1, 0.5, 0], ""], // Smiling
-        ["game", /steam_app|lutris|heroic|minecraft|gamescope|retroarch|bottles|itch/, "sharingan", [0.26, 8, 0.95, 1, 0, 0], [0, 0]], // Locked in
-        ["ai", /claude|chatgpt|openai|gemini|copilot|perplexity|deepseek|mistral|grok/, "sixEyes", [0, -6, 1.08, 1.06, 0.15, 0], ""], // Curious
-        ["code", /^code|cursor|zed|jetbrains|idea|pycharm|webstorm|neovide|android-studio|github|gitlab|stack overflow|codepen|leetcode/, "sixEyes", [0.2, 4, 0.95, 1, 0, 0], "scan"],
-        ["terminal", /kitty|foot|alacritty|wezterm|ghostty|konsole|terminal|tmux/, "cat", [0.24, 6, 0.95, 1, 0, 0], "scan"], // Hacker squint
+        ["game", /steam_app|lutris|heroic|minecraft|gamescope|retroarch|bottles|itch/, "mangekyo", [0.26, 8, 0.95, 1, 0, 0], [0, 0]], // Locked in
+        ["ai", /claude|chatgpt|openai|gemini|copilot|perplexity|deepseek|mistral|grok/, "rinnegan", [0, -6, 1.08, 1.06, 0.15, 0], ""], // Curious
+        ["code", /^code|cursor|zed|jetbrains|idea|pycharm|webstorm|neovide|android-studio|github|gitlab|stack overflow|codepen|leetcode/, "sharingan", [0.2, 4, 0.95, 1, 0, 0], "scan"],
+        ["terminal", /kitty|foot|alacritty|wezterm|ghostty|konsole|terminal|tmux/, "mangekyo", [0.24, 6, 0.95, 1, 0, 0], "scan"], // Hacker squint
         ["chat", /discord|vesktop|telegram|whatsapp|signal|slack|element|messenger|teams|matrix/, "", [0.12, -4, 1.04, 1.02, 0.35, 0], [0, 0.35]], // Friendly, reading messages
         ["mail", /gmail|outlook|thunderbird|evolution|geary|proton ?mail|inbox/, "", [0.22, 2, 0.98, 1, 0.1, 0], "scan"],
         ["feed", /instagram|\/ x\b|twitter|reddit|tiktok|facebook|threads|pinterest|tumblr|bluesky|mastodon|9gag/, "", [0, -6, 1.1, 1.06, 0.25, 0.1], [0, 0.55]], // Scrolling, wide-eyed
         ["shopping", /amazon|ebay|aliexpress|temu|shein|etsy|jumia|shop|cart|store/, "star", [0, -7, 1.1, 1.08, 0.3, 0], ""], // Wants it all
-        ["reading", /pdf|okular|zathura|evince|papers|docs\.google|google docs|notion|obsidian|wikipedia|medium|substack|readme|writer|kindle|calibre|foliate/, "", [0.22, 0, 0.96, 1, 0.1, 0], "scan"],
-        ["planning", /calendar|sheets|excel|calc|jira|linear|trello|asana|monday|clickup|todo|tasks/, "clock", [0.24, 5, 0.94, 1, 0, 0], ""], // Busy, on the clock
-        ["design", /figma|gimp|krita|inkscape|blender|photoshop|canva|aseprite|darktable|penpot|kdenlive|davinci/, "crystal", [0, -6, 1.08, 1.06, 0.2, 0], ""], // Admiring
+        ["reading", /pdf|okular|zathura|evince|papers|docs\.google|google docs|notion|obsidian|wikipedia|medium|substack|readme|writer|kindle|calibre|foliate/, "byakugan", [0.22, 0, 0.96, 1, 0.1, 0], "scan"],
+        ["planning", /calendar|sheets|excel|calc|jira|linear|trello|asana|monday|clickup|todo|tasks/, "sage", [0.24, 5, 0.94, 1, 0, 0], ""], // Busy, on the clock
+        ["design", /figma|gimp|krita|inkscape|blender|photoshop|canva|aseprite|darktable|penpot|kdenlive|davinci/, "byakugan", [0, -6, 1.08, 1.06, 0.2, 0], ""], // Admiring
         ["photos", /photos|gwenview|loupe|eog|imv|shotwell|gallery|instagram/, "heart", [0.1, -5, 1.05, 1.04, 0.4, 0], ""],
-        ["news", /news|bbc|cnn|al jazeera|aljazeera|reuters|guardian|nytimes/, "", [0.26, 3, 0.95, 1, 0, 0.1], "scan"],
-        ["learning", /coursera|udemy|khan|duolingo|course|tutorial|lesson|lecture|docs\b|documentation/, "", [0.18, 2, 0.98, 1, 0.1, 0], "scan"],
-        ["travel", /maps|google earth|booking|airbnb|weather|flight|travel/, "galaxy", [0.3, -6, 1, 1, 0.2, 0.2], [0.5, -0.5]], // Dreaming of going
+        ["news", /news|bbc|cnn|al jazeera|aljazeera|reuters|guardian|nytimes/, "byakugan", [0.26, 3, 0.95, 1, 0, 0.1], "scan"],
+        ["learning", /coursera|udemy|khan|duolingo|course|tutorial|lesson|lecture|docs\b|documentation/, "byakugan", [0.18, 2, 0.98, 1, 0.1, 0], "scan"],
+        ["travel", /maps|google earth|booking|airbnb|weather|flight|travel/, "rinnegan", [0.3, -6, 1, 1, 0.2, 0.2], [0.5, -0.5]], // Dreaming of going
         ["files", /dolphin|nautilus|thunar|nemo|pcmanfm|files|yazi|ranger/, "", [0.1, 0, 1, 1, 0, 0], ""],
-        ["system", /settings|control center|btop|htop|system ?monitor|resources|pavucontrol|nm-connection/, "ringed", [0.3, 6, 0.9, 1, 0, 0], ""]
+        ["system", /settings|control center|btop|htop|system ?monitor|resources|pavucontrol|nm-connection/, "rinneSharingan", [0.3, 6, 0.9, 1, 0, 0], ""]
     ]
     readonly property var sceneRule: {
         const w = ToplevelManager.activeToplevel;
@@ -304,7 +304,8 @@ Item {
     readonly property var powers: ["sharingan", "mangekyo", "rinneSharingan", "rinnegan", "sage", "byakugan", "star", "galaxy", "cat", "crystal", "sixEyes", "ringed", "heart", "clock", "upperMoon", "geass", "sunflower", "flame"]
     property string idleKind: "normal"
     function pick(): string {
-        const any = () => powers[Math.floor(Math.random() * powers.length)];
+        const naruto = ["sharingan", "mangekyo", "rinnegan", "rinneSharingan", "byakugan", "sage"];
+        const any = () => Math.random() < 0.75 ? naruto[Math.floor(Math.random() * naruto.length)] : powers[Math.floor(Math.random() * powers.length)]; // Mostly Naruto
         const r = Math.random();
         if (r < 0.45) return Math.random() < 0.5 ? `normal|${any()}` : `${any()}|normal`;
         if (r < 0.8) return any();
@@ -314,9 +315,9 @@ Item {
         work: "sharingan", // Spins while it works
         think: "rinnegan",
         ask: "mangekyo|rinnegan",
-        listen: "sixEyes",
-        done: "star", // Sparkling star eyes, not ^ ^
-        love: "star",
+        listen: "byakugan", // Sees everything you say
+        done: "sage", // Calm, golden: the job is done
+        love: "mangekyo",
         error: "rinneSharingan"
         // vibe: whatever it has transformed into, else its usual eyes
     })[mood] ?? (idleKind !== "normal" ? idleKind : idle || onPage ? sceneKind : mood === "vibe" ? (feelKind || "album") : "normal")
